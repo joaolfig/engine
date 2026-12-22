@@ -211,8 +211,8 @@
         "#..,....T....,.#",
         "#.P.....T..S...#",
         "#...,.......v..#",
-        "#..T.......,....",
-        "#....::::::::::.",
+        "...T.......,....",
+        ".....::::::::::.",
         "#..S.:.....s....",
         "#....:..T......#",
         "#.,..:.....,..T#",
@@ -360,6 +360,123 @@
         "weather": "chuva",
         "clouds": false
       }
+    },
+    "-1,0": {
+      "name": "Campo de Treino",
+      "map": [
+        "################",
+        "#S....''''....S#",
+        "#....'}}}}}'...#",
+        "#...''}.$.}''..#",
+        "//..''}...}''...",
+        "//...'}}}}}'....",
+        "#...........m..#",
+        "#\\\\\\\\\\\\..\\\\\\\\\\\\#",
+        "#..s.......s...#",
+        "#..../h..'''...#",
+        "################"
+      ],
+      "signs": [
+        [
+          "Espada: {attack} corta a grama alta e os arbustos. Às vezes cai coração ou moeda.",
+          "Golpe giratório: segure {attack} até a espada piscar e solte."
+        ],
+        [
+          "Barranco: ande contra ele pra pular pra baixo. Pra subir de volta, use a passagem do meio."
+        ]
+      ],
+      "chests": [
+        {
+          "item": "pulseira"
+        }
+      ],
+      "ambience": {
+        "time": "dia",
+        "weather": "folhas"
+      }
+    },
+    "-2,0": {
+      "name": "Abismo do Gancho",
+      "map": [
+        "################",
+        "#.....___....S.#",
+        "#.....___......#",
+        "#..$..___...$..#",
+        "#...`.___.......",
+        "#.....___.......",
+        "#.....___.`...r#",
+        "#.....___......#",
+        "#.....___......#",
+        "#.....___......#",
+        "##%%############"
+      ],
+      "signs": [
+        [
+          "Gancho: com a Lira na frente, olhe pra estaca do outro lado do buraco e aperte {ability}.",
+          "A Lira sabe pular e usar o gancho. {cycle} troca a habilidade dela."
+        ]
+      ],
+      "chests": [
+        {
+          "item": "bombas"
+        },
+        {
+          "item": "gancho"
+        }
+      ],
+      "ambience": {
+        "time": "tarde"
+      }
+    },
+    "-2,1": {
+      "name": "Arena das Armas",
+      "map": [
+        "##..############",
+        "#..............#",
+        "#.S..r.....r...#",
+        "#............$.#",
+        "#....c....c....#",
+        "#..............#",
+        "#.$.$.$....$...#",
+        "#.......h......#",
+        "########§#######",
+        "#.......$......#",
+        "################"
+      ],
+      "signs": [
+        [
+          "Cada baú daqui ensina um personagem diferente. Troque de personagem e de habilidade ({cycle}) pra testar.",
+          "Lumi: segure {ability} pra erguer o escudo e bloquear pedras. Lira: arco. Pip: bumerangue. Tano: botas.",
+          "Derrote todos os inimigos da sala e um baú secreto aparece. E o cristal lá embaixo só quebra correndo com as botas."
+        ]
+      ],
+      "chests": [
+        {
+          "item": "poder",
+          "secret": true,
+          "text": "Um Pedaço de Poder! Força em dobro até levar 3 danos."
+        },
+        {
+          "item": "escudo"
+        },
+        {
+          "item": "arco"
+        },
+        {
+          "item": "bumerangue"
+        },
+        {
+          "item": "botas"
+        },
+        {
+          "item": "vida",
+          "text": "Recipiente de Coração! A vida máxima aumentou."
+        }
+      ],
+      "ambience": {
+        "time": "dia",
+        "clouds": true
+      }
     }
   },
   "npcs": {
@@ -399,6 +516,33 @@
         "Vocês vieram da floresta? Dizem que tem um santuário lá pra sudeste que brilha à noite.",
         "Ah, e se acharem moedas, a máquina de refrigerante aceita!"
       ]
+    },
+    "mestra": {
+      "name": "Mestra Ana",
+      "char": "m",
+      "ai": "parado",
+      "look": {
+        "style": "acro",
+        "body": "#7a4ac0",
+        "bodyD": "#4e2a86",
+        "trim": "#f2c94c",
+        "skin": "#c88a5a",
+        "hair": "#2a1a18",
+        "dark": "#2a2a3a"
+      },
+      "dialogue": [
+        "Bem-vindos ao Campo de Treino! A oeste ficam as salas onde se aprende cada habilidade nova.",
+        "Primeiro, abram aquele baú no meio do mato. A espada corta o caminho até ele."
+      ],
+      "stages": [
+        {
+          "needs": "pulseira",
+          "dialogue": [
+            "Ótimo! Com o Tano na frente, {ability} levanta um vaso. Aperte de novo pra arremessar.",
+            "Os vasos estão tampando a saída a oeste. Boa sorte!"
+          ]
+        }
+      ]
     }
   },
   "items": {
@@ -409,6 +553,66 @@
       "icon": "gema",
       "color": "#5fd7ff",
       "description": "Vale 5 moedas."
+    },
+    "pulseira": {
+      "name": "Pulseira de Força",
+      "kind": "habilidade",
+      "ability": "levantar",
+      "who": "tano",
+      "icon": "poder",
+      "color": "#e07a3a",
+      "description": "Tano levanta vasos e arbustos com o botão de habilidade. Aperte de novo pra arremessar."
+    },
+    "gancho": {
+      "name": "Gancho",
+      "kind": "habilidade",
+      "ability": "gancho",
+      "who": "lira",
+      "icon": "corrente",
+      "description": "Lira se puxa até as estacas, por cima de buracos e água."
+    },
+    "bombas": {
+      "name": "Bombas",
+      "kind": "habilidade",
+      "ability": "bomba",
+      "who": "pip",
+      "icon": "bomba",
+      "description": "Pip põe bombas. Abrem rocha rachada. Afaste-se!"
+    },
+    "escudo": {
+      "name": "Escudo",
+      "kind": "habilidade",
+      "ability": "escudo",
+      "who": "lumi",
+      "icon": "estrela",
+      "color": "#5a8ae0",
+      "description": "Lumi segura o botão de habilidade pra bloquear pedras e empurrar inimigos."
+    },
+    "arco": {
+      "name": "Arco",
+      "kind": "habilidade",
+      "ability": "arco",
+      "who": "lira",
+      "icon": "estrela",
+      "color": "#c8a060",
+      "description": "Lira atira flechas, por cima de água e buracos."
+    },
+    "bumerangue": {
+      "name": "Bumerangue",
+      "kind": "habilidade",
+      "ability": "bumerangue",
+      "who": "pip",
+      "icon": "estrela",
+      "color": "#e0c040",
+      "description": "Pip joga o bumerangue: atordoa inimigos e traz itens."
+    },
+    "botas": {
+      "name": "Botas",
+      "kind": "habilidade",
+      "ability": "correr",
+      "who": "tano",
+      "icon": "bota",
+      "description": "Tano corre com o botão de habilidade e despedaça cristais."
     }
   },
   "sounds": {},

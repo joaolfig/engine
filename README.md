@@ -1,156 +1,388 @@
-# Engine — aventura top-down com party
+# Engine: crie sua aventura top-down
 
-Engine em HTML5 Canvas + JavaScript puro, no estilo de aventuras top-down: salas do tamanho de
-uma tela, transição deslizante entre elas, puzzles de bloco e uma **party trocável**, em que
-cada personagem atravessa um tipo de obstáculo.
+Esta é uma engine para fazer jogos de aventura vistos de cima, com salas do tamanho de uma tela,
+puzzles e uma **party de até 4 personagens**. Cada personagem atravessa um tipo de obstáculo, e o
+jogador troca de personagem para seguir em frente.
 
-Não tem build, dependências nem instalação. É um site estático, então roda direto no **GitHub Pages**.
+**Você não precisa programar.** Tudo é feito no **editor**, pelo navegador:
+https://joaolfig.github.io/engine/
 
-O **site** (GitHub Pages) tem só a engine e as ferramentas. O **jogo** é um arquivo `.json` que fica
-no computador de quem está criando: o editor abre e salva direto nele, sem enviar nada para o servidor.
+Este README é um tutorial do zero. Faça os passos em ordem na primeira vez. Depois use o
+[GUIA-DESIGN.md](GUIA-DESIGN.md) como consulta: ele lista todos os tiles, opções e números.
+Quem mexe no código da engine lê o [PROGRAMACAO.md](PROGRAMACAO.md).
 
-| Página | Para quê |
-|---|---|
-| `index.html` | página inicial do site |
-| `editor.html` | editor (abre e salva o `.json` local, testa e exporta o jogo) |
-| `jogar.html` | player (abre um `.json` local, `?demo` ou `?projeto=<url>`) |
-| `exemplos/demo.json` | a demo de exemplo |
-| `GUIA-DESIGN.md` | manual do game designer |
+---
 
-## Publicando no GitHub Pages
+## Sumário
 
-1. Crie um repositório e envie esta pasta.
-2. Vá em *Settings → Pages → Deploy from branch → `main` / root*.
-3. O site fica em `https://<usuario>.github.io/<repo>/` (este: https://joaolfig.github.io/engine/).
+1. [Antes de começar](#1-antes-de-começar)
+2. [Jogue a demo](#2-jogue-a-demo)
+3. [Conheça o editor](#3-conheça-o-editor)
+4. [Salve a sua cópia](#4-salve-a-sua-cópia)
+5. [Pinte uma sala](#5-pinte-uma-sala)
+6. [Teste o jogo](#6-teste-o-jogo)
+7. [Crie salas e ligue umas às outras](#7-crie-salas-e-ligue-umas-às-outras)
+8. [Placas](#8-placas)
+9. [Party, NPCs, inimigos e itens](#9-party-npcs-inimigos-e-itens)
+10. [Baús](#10-baús)
+11. [Habilidades que abrem caminho](#11-habilidades-que-abrem-caminho)
+12. [Ambientação e música](#12-ambientação-e-música)
+13. [Seus desenhos e sons](#13-seus-desenhos-e-sons)
+14. [Controles](#14-controles)
+15. [Compartilhe o jogo](#15-compartilhe-o-jogo)
+16. [Receitas prontas](#16-receitas-prontas)
+17. [Problemas comuns](#17-problemas-comuns)
+18. [Glossário](#18-glossário)
 
-Depois disso, todo mundo usa pelo navegador. Os jogos continuam nos computadores de cada um.
+---
 
-## Arquivos locais
+## 1. Antes de começar
 
-- **Chrome e Edge**: o editor usa a File System Access API. **Abrir** e **Salvar** (Ctrl+S) mexem no
-  próprio arquivo, e o editor lembra o último arquivo usado (guarda a referência no IndexedDB).
-- **Firefox e Safari**: Abrir faz upload e Salvar baixa uma cópia.
-- Em qualquer navegador, um rascunho automático fica no `localStorage`, e na próxima vez aparece
-  "Continuar de onde parei".
-- **Exportar jogo** gera um `.html` único (engine + jogo, cerca de 70 KB) que roda offline com dois cliques.
-  Ele busca os scripts da engine no próprio site, então só funciona com o editor aberto pelo site.
+- **Navegador:** use o **Chrome** ou o **Edge**. Neles o editor salva direto no seu arquivo.
+  No Firefox e no Safari funciona, mas "Salvar" baixa uma cópia nova a cada vez.
+- **Nada a instalar.** Abra o site e pronto.
+- **Onde fica o jogo:** num arquivo `.json` **no seu computador**. O site é só a ferramenta.
+  Nada do seu jogo vai para a internet, a não ser que você mesmo mande o arquivo para alguém.
+- **Faça cópias:** o `.json` é o seu jogo inteiro. Guarde cópias de vez em quando
+  (ex.: `meu-jogo-v1.json`, `meu-jogo-v2.json`).
 
-Para mexer na engine localmente: `iniciar.bat` (servidor em `http://localhost:8000`).
+## 2. Jogue a demo
 
-## Controles
+Antes de criar, jogue a demo para ver o que a engine faz. No site, clique em **Demo**.
 
-Padrão (o game designer pode mudar no editor, e o jogador no menu de pausa):
+**Controles padrão:**
 
-Setas/WASD: mover · **J/Z**: atacar / ler placa · **K/X**: habilidade · **Q/E** ou **1–4**: trocar
-personagem · **M**: som · Enter: começar. Controle (gamepad): A ataca, B/X habilidade, LB/RB trocam.
-
-## Demo incluída
-
-Cinco salas que ensinam a mecânica da party:
-1. **Clareira**: tutorial nas placas.
-2. **Abismo**: só a **Lira** pula o buraco.
-3. **Lago**: só o **Pip** nada até a saída.
-4. **Salão dos Blocos**: o **Tano** quebra a rocha rachada e empurra os blocos para as placas, o que abre o portão.
-5. **Santuário**: o cristal encerra o jogo.
-
-## Arquitetura (para o programador)
-
-```
-js/engine/   genérico, não sabe nada do jogo
-  core.js      constantes (tile 16px, sala 16x11), utilitários
-  input.js     ações (up/attack/ability/next...) a partir de teclado e gamepad
-  audio.js     efeitos sintetizados via WebAudio
-  tiles.js     G.Tiles: legenda caractere → propriedades + desenho
-  physics.js   colisão AABB por eixo, com sub-passos e "nudge" de quina
-  world.js     Room (grid, spawns, placas/portões, renascimento) e World
-  project.js   carrega e valida o projeto.json, gera os avisos
-js/game/     regras deste jogo
-  characters.js  estilos de desenho (G.Styles) e traits (G.Traits)
-  abilities.js   habilidades ativas (G.Abilities)
-  party.js       a party: líder, seguidores, troca, ataque, pulo, queda, dano
-  entities.js    Block, Heart, Crystal, Bubble, Enemy + G.EnemyAI / G.EnemyStyles
-js/main.js     loop (60 fps fixo), estados, transição de salas, HUD, diálogo, boot (embutido/playtest/arquivo)
-js/editor.js   editor
-```
-
-### Como a party funciona
-A party é **um corpo só** (o líder). Os outros membros andam atrás seguindo uma trilha das
-posições passadas e são só visuais. Trocar de personagem troca o *mover* do líder
-(`{ swim, ... }`). Por isso a colisão muda na hora: o Pip na água vira um tile atravessável.
-A troca é recusada se o novo líder não puder ficar onde está (por exemplo, a Lira no meio do lago).
-
-### Pontos de extensão
-O designer escolhe essas coisas pelo nome no `projeto.json`, e a aba **Referência** do editor
-lista o que existe automaticamente.
-
-```js
-// Nova habilidade (tecla K): js/game/abilities.js
-G.Abilities.gancho = {
-  label: 'Gancho', description: 'Puxa a party até um poste.',
-  params: { range: 64 },                          // ajustável pelo designer
-  use(game, party, c) { const k = { ...this.params, ...c.params }; /* ... */ },
-};
-
-// Novo trait passivo: G.Traits.x = 'descrição', e trate-o em Party.moverFor() / Room.blocked()
-// Novo tile: G.Tiles['^'] = { name: 'Espinhos', draw(b,x,y,tx,ty,room,t){...}, hurts: true }
-// Nova IA de inimigo: G.EnemyAI.atirador = (e, dt, game) => { ... }
-// Sprites desenhados à mão: o designer importa PNG no editor (look.sprite) — veja abaixo
-```
-
-### Como incluir novos assets na engine
-
-Existem dois caminhos:
-
-**1. Pelo editor (sem programar), para arte e sons de um jogo:** o painel *Assets* embute
-PNG e áudio no `.json` (`project.assets`) e liga cada um a um personagem, tile, efeito ou música.
-Isso fica só naquele jogo.
-
-**2. No código da engine, para coisas que todos os jogos podem usar:** cada tipo tem um
-registro, e o designer escolhe pelo nome.
-
-| Quero adicionar | Onde | Exemplo |
+| Ação | Teclado | Controle |
 |---|---|---|
-| Visual de personagem desenhado em código | `G.Styles` em `js/game/characters.js` | `G.Styles.mago = (b, L, x, y, facing, frame) => {...}` |
-| Visual de inimigo | `G.EnemyStyles` em `js/game/entities.js` | `G.EnemyStyles.morcego = (b, e, x, y, L) => {...}` |
-| Ícone de item | `G.ItemIcons` em `js/engine/ui.js` | `G.ItemIcons.espada = (b, x, y, cor) => {...}` (área de 10×10) |
-| Item padrão | `G.ITEM_DEFAULTS` em `js/game/entities.js` | `{ name, kind, amount, icon }` |
-| Tipo de item (comportamento) | `G.ITEM_KINDS` + `game.giveItem()` em `js/main.js` | ex.: `bomba` |
-| Tile | `G.Tiles` em `js/engine/tiles.js` | `G.Tiles['^'] = { name, solid, draw }` |
-| Efeito sonoro sintetizado | `SOUNDS` em `js/engine/audio.js` | `[freqIni, freqFim, duração, onda, volume, atraso]` |
-| Letra da fonte pixel | `GLYPHS` em `js/engine/font.js` | uma string de `#` e `.` por linha, 7 linhas |
-| Arquivo PNG/áudio fixo da engine | `assets/` + `G.Assets` | carregue com `new Image()` e desenhe com `G.drawSprite` |
+| Andar | setas ou WASD | analógico / direcional |
+| Atacar, ler placa, falar, abrir baú | J, Z ou Espaço | A |
+| Usar a habilidade | K ou X | B ou X |
+| Trocar a habilidade do personagem | C | LT / RT |
+| Trocar de personagem | Q / E (ou Tab), ou 1 a 4 | LB / RB |
+| Roda de personagens | segure Shift | segure Y |
+| Pausa (menu) | Enter | Start |
+| Liga e desliga o som | M | |
 
-O editor e a aba *Referência* leem esses registros, então um item novo aparece sozinho nos menus.
+**Salas da demo e o que cada uma ensina:**
 
-A interface usa `js/engine/font.js` (fonte bitmap com acentos), `js/engine/ui.js` (janelas,
-cursor, ícones e o tema `G.UITheme`, vindo de `settings.ui`) e `js/engine/assets.js` (imagens,
-sons, música em loop e `G.Store`, um armazenamento em IndexedDB pro rascunho e o teste do editor,
-porque com música o projeto passa do limite de 5 MB do localStorage).
+| Sala | Onde | O que ensina |
+|---|---|---|
+| Clareira do Início | começo | placas, NPC, baú com chave |
+| Abismo | leste | a **Lira** pula buracos |
+| Lago Fundo | leste do Abismo | o **Pip** nada |
+| Salão dos Blocos | sul do Lago | sala escura de caverna (tochas e a lanterna da **Lumi**); o **Tano** quebra rocha e empurra blocos, e as placas de pressão abrem o portão |
+| Santuário do Cristal | oeste do Salão | noite com vaga-lumes, porta trancada (chave), cristal do final do jogo |
+| Vila da Estação | sul da Clareira | cenário de cidade, noite com chuva |
+| **Campo de Treino** | oeste da Clareira | cortar mato, giro da espada, barranco, **levantar e arremessar** vasos |
+| **Abismo do Gancho** | oeste do Campo | **gancho** por cima do buraco, **bombas** em rochas |
+| **Arena das Armas** | sul do Abismo do Gancho | **escudo**, **arco**, **bumerangue**, **botas** (quebram cristal), baú secreto |
 
-### Cenário e ambientação
+As três últimas formam a **Trilha das Habilidades**: cada baú ensina uma habilidade a um personagem.
+É o melhor lugar para ver como montar um caminho que só abre com o item certo (passo 11).
 
-- `js/engine/tiles.js`: tiles da natureza/masmorra, `G.wind` (vento), oclusão (`ao`), `G.GroundDraw` (tipos de chão) e `G.TileKit` (ferramentas pra outros arquivos de tiles).
-- `js/engine/tiles-urban.js`: cidade. É um bom modelo de "pacote de tiles". Pra criar outro pacote (deserto, neve...), faça um arquivo novo que registre `G.Tiles[...]` e inclua no `jogar.html` e no `editor.html`.
-- Propriedades novas dos tiles: `drawTop` (desenhado por cima dos personagens, ex.: copa da árvore), `glow` (partes que brilham por cima da escuridão), `light` (`{ r, color, y, night }`, ou uma função `(tx, ty)`), `ground` (tipo de chão: as bordas se misturam e os objetos herdam o chão) e `tall: false` (não faz sombra).
-- `js/engine/ambience.js`: hora do dia (`G.AMB_TIMES`), clima (`G.AMB_WEATHER`), mapa de luz em degraus, nuvens, raios, filtro de cor e vinheta. Uma entidade vira fonte de luz com `light` (objeto ou função do tempo).
+## 3. Conheça o editor
 
-### Física calibrada em Link's Awakening
-`G.PHYSICS_DEFAULTS` (em `core.js`) vem do [LADX-Disassembly](https://github.com/zladx/LADX-Disassembly),
-das [medições de velocidade da ZeldaSpeedRuns](https://www.zeldaspeedruns.com/ladx/general/movement-speeds)
-e de uma medição quadro a quadro de um vídeo de gameplay a 60 fps. Resultados: caminhada de ~59 px/s,
-sem aceleração; rolagem de tela de 4 px/quadro, linear. O designer ajusta em `settings.physics`.
+No site, clique em **Editor**. Na janela que abre, escolha **★ Abrir a demo**.
 
-### Controles em camadas
-`G.Input.DEFAULTS` (engine) → `projeto.controls` (game designer) → ajustes do jogador
-(`localStorage["engine-controles:<id do projeto>"]`, só as ações que ele mudou).
-`settings.allowRemap: false` trava os controles no padrão do designer.
+A tela tem três partes:
 
-### Formato do projeto
-O arquivo tem `format: "engine-projeto"` (arquivos antigos com `"trio-projeto"` continuam abrindo) e `version: 1`. Se você mudar o formato de um jeito
-incompatível, suba `G.Project.VERSION` e converta os projetos antigos em `G.Project.load`. Assim os
-arquivos antigos do designer continuam abrindo. Cada mapa é uma lista de 11 strings de 16 caracteres,
-então dá pra comparar versões no git.
+```
+┌───────────────┬──────────────────────────────┬────────────────────┐
+│  ESQUERDA     │  MEIO                        │  DIREITA           │
+│  Paleta:      │  A sala que você está        │  Mapa do mundo     │
+│  terreno,     │  editando. Clique para       │  Dados da sala:    │
+│  objetos e    │  pintar.                     │  nome, placas,     │
+│  inimigos     │                              │  baús, clima,      │
+│               │                              │  música, assets,   │
+│               │                              │  avisos, controles │
+└───────────────┴──────────────────────────────┴────────────────────┘
+```
 
-## Versão dos arquivos (cache do navegador)
+E a barra de cima:
 
-Antes de cada commit, `ferramentas/carimbo.js` acrescenta `?v=data-hora` aos `<script>` e `<link>` de `index.html`, `jogar.html` e `editor.html`. Assim quem abre o site sempre baixa a engine nova. Ele roda sozinho pelo gancho `.git/hooks/pre-commit`. Esse gancho não vai junto com o repositório: num clone novo, rode `node ferramentas/carimbo.js` antes de commitar, ou recrie o gancho.
+| Botão | O que faz |
+|---|---|
+| Título | o nome do jogo (aparece na tela de título) |
+| Novo / Abrir… / Salvar / Salvar como… | arquivos do jogo |
+| Exportar jogo | gera um `.html` que qualquer pessoa joga, até sem internet |
+| **👥 Personagens e itens** | party, NPCs, inimigos e itens, tudo por formulário |
+| ↶ ↷ | desfazer e refazer (Ctrl+Z, Ctrl+Y) |
+| começar nesta sala | quando marcado, o teste começa na sala aberta |
+| **▶ Testar** | joga o jogo numa aba nova, do jeito que está agora |
+
+## 4. Salve a sua cópia
+
+A demo é só um modelo. Para ter o seu jogo:
+
+1. Clique em **Salvar como…** e escolha uma pasta e um nome, por exemplo `meu-jogo.json`.
+2. Daqui para frente, **Ctrl+S** salva nesse mesmo arquivo.
+3. Na próxima vez que abrir o editor, aparece **Reabrir meu-jogo.json**.
+
+O nome do arquivo aparece no topo. Uma bolinha **●** antes do nome quer dizer "tem coisa não salva".
+Se o navegador fechar sem querer, o editor guarda um rascunho: na próxima vez aparece
+**↺ Continuar de onde parei**.
+
+Quer começar do zero em vez da demo? Use **Novo**.
+
+## 5. Pinte uma sala
+
+Uma sala tem **16 × 11 quadradinhos** (tiles). Cada tile é um tipo de chão, parede ou objeto.
+
+1. Na paleta da esquerda, clique num tile (ex.: **Água**).
+2. Clique ou arraste no mapa do meio para pintar.
+
+| Atalho | O que faz |
+|---|---|
+| clique / arrastar | pinta |
+| botão direito | apaga (vira grama) |
+| Shift + clique | preenche a área inteira de uma vez (como o balde de tinta) |
+| Alt + clique | copia o tile clicado para o pincel |
+| G | liga e desliga a grade |
+| Ctrl+Z / Ctrl+Y | desfaz / refaz |
+| digitar uma letra (ex.: `#`, `~`) | escolhe o tile daquela letra |
+
+Passe o mouse em cima do mapa: embaixo aparece o nome do tile e a posição.
+
+**Os tiles mais usados:** grama, terra, piso de pedra, **rocha (parede)**, árvore, água, buraco,
+rocha rachada, placa de pressão, portão, placa, porta trancada, tocha, arbusto, vaso, estaca do
+gancho, barranco, cristal e os tiles de cidade (calçada, rua, prédios, postes...).
+A tabela completa, com o que cada um faz, está no [GUIA-DESIGN.md](GUIA-DESIGN.md#legenda-dos-tiles).
+
+**Objetos e inimigos** ficam na parte de baixo da paleta: **Início da party** (onde o jogo começa),
+bloco empurrável, coração, **baú**, cristal da vitória, os inimigos e os NPCs.
+
+> Dica: as bordas apagadas em volta do mapa mostram a beirada das salas vizinhas. Use para alinhar as saídas.
+
+## 6. Teste o jogo
+
+Clique em **▶ Testar**. O jogo abre numa aba nova, exatamente como está no editor (não precisa salvar antes).
+
+- Marque **começar nesta sala** para testar direto a sala em que está trabalhando.
+- Depois de mudar algo, clique em **▶ Testar** de novo. A aba do teste é reaproveitada.
+
+Teste muito, e sempre jogue como se não soubesse a solução.
+
+## 7. Crie salas e ligue umas às outras
+
+No painel da direita, em **Mapa do mundo**, cada quadrado é uma sala. A estrela **★** marca a
+sala inicial.
+
+- **Criar sala:** clique num **+** ao lado de uma sala.
+- **Ir para outra sala:** clique nela.
+- **Nome da sala:** campo **Nome** (aparece no menu de pausa).
+- **★ Sala inicial:** faz o jogo começar nesta sala.
+- **Excluir sala:** apaga a sala aberta.
+
+**Como fazer uma passagem:** abra um buraco na parede da borda (pinte grama nela) e faça o mesmo na
+sala vizinha, **na mesma linha** (ou na mesma coluna, se for em cima e embaixo). Ao andar pelo
+buraco, a tela desliza para a sala ao lado.
+
+```
+  sala da esquerda       sala da direita
+  ...............#       #...............
+  ................  ←→  ................   ← buracos na mesma linha
+  ...............#       #...............
+```
+
+## 8. Placas
+
+1. Pinte uma **Placa (texto)** `S` na sala.
+2. No painel da direita, em **Textos das placas**, escreva o texto.
+
+- Se a sala tem várias placas, os campos seguem a ordem **de cima para baixo, da esquerda para a direita**.
+- Uma linha só com `---` começa uma página nova.
+- Texto comprido é quebrado em páginas sozinho.
+- Escreva `{attack}`, `{ability}`, `{cycle}`, `{start}` ou `{wheel}` para mostrar o botão que o
+  jogador usa. Se ele mudar os controles, a placa muda junto.
+
+## 9. Party, NPCs, inimigos e itens
+
+Clique em **👥 Personagens e itens** (no topo). A janela tem 4 abas. Em todas:
+**+ Novo** cria, **Duplicar** copia, **Excluir** apaga. A prévia mostra o personagem andando.
+
+### Party (heróis)
+
+- **Nome** e **Papel** (o papel aparece no menu de pausa, ex.: "O Forte").
+- **Lugar na party:** 1º a 4º, ou fora da party. O 1º é quem começa jogando. No jogo, as teclas 1 a 4 seguem esta ordem.
+- **Habilidade:** o que ele faz com o botão de habilidade. A janela explica cada uma. Os **ajustes
+  finos** (distância do pulo, tamanho da luz...) podem ficar vazios: aí vale o padrão, que aparece em cinza.
+- **Jeitos dele:** nadar em água funda, empurrar blocos.
+- **Velocidade** e **dano** do ataque.
+- **Aparência:** estilo do desenho e as cores (roupa, pele, cabelo...). Ou um desenho seu (passo 13).
+
+> Ideia central do jogo: **cada personagem passa por um tipo de obstáculo.** Monte salas em que o
+> jogador precise trocar de personagem para seguir.
+
+### NPCs
+
+- **Nome:** aparece numa plaquinha em cima da fala.
+- **Comportamento:** fica parado, ou anda devagar pela sala.
+- **O que ele fala:** uma caixa por página. **+ Página** adiciona, as setas mudam a ordem.
+- **🖌 Pintar no mapa:** fecha a janela com o pincel do NPC pronto. Clique no mapa onde ele deve ficar.
+
+### Inimigos
+
+- **Vida**, **velocidade** e **dano**.
+- **Comportamento:** parado, anda à toa, **persegue** a party quando ela chega perto, ou **atira pedras**.
+  Cada um tem os seus ajustes (distância que enxerga, velocidade da pedra...).
+- **O que ele deixa cair:** uma lista com chance em %. Ex.: coração 25%, moeda 40%.
+  A janela mostra quantos % das vezes não cai nada.
+- **🖌 Pintar no mapa** para colocar o inimigo na sala.
+
+### Itens
+
+- **O que ele faz:** cura, aumenta a vida, chave, dinheiro, guardar no inventário, poder temporário,
+  ou **ensina uma habilidade** (passo 11).
+- **Ícone**, **cor** e **descrição** (aparece no menu de itens).
+- Os itens que já vêm com a engine (coração, chave, moeda...) podem ter nome e ícone trocados.
+  **Voltar ao padrão** desfaz.
+
+> Excluir um NPC ou inimigo também tira ele do mapa. Excluir um item tira ele dos drops,
+> e os baús que davam esse item passam a dar um coração.
+
+## 10. Baús
+
+1. Pinte um **Baú** `$` na sala.
+2. No painel da direita, em **Baús desta sala**, escolha o item e a quantidade.
+3. Se quiser, escreva o texto que aparece ao abrir.
+4. Marque **secreto** para o baú só aparecer depois que todos os inimigos da sala forem derrotados.
+
+Com mais de um baú na sala, a ordem é de cima para baixo, da esquerda para a direita. Um baú
+aberto continua aberto, mesmo se a party sair e voltar.
+
+## 11. Habilidades que abrem caminho
+
+É assim que o jogo cresce: **o obstáculo é a tranca, e a habilidade é a chave.** O jogador vê um
+caminho que ainda não consegue passar e volta depois, com o item certo.
+
+**Como montar (veja a Trilha das Habilidades na demo):**
+
+1. Em **👥 Personagens e itens → Itens**, crie um item e escolha **O que ele faz: Ensina uma habilidade**.
+2. Escolha a **Habilidade que ensina** e **Quem aprende** (um personagem, ou todo mundo).
+3. Coloque o item num baú (passo 10).
+4. Depois do baú, coloque o obstáculo que precisa dessa habilidade.
+
+| Obstáculo (tile) | O que passa por ele |
+|---|---|
+| Buraco de 1 tile | Pulo |
+| Rocha rachada | Quebrar (Tano) ou Bomba |
+| Lago | jeito "nadar" |
+| Buraco ou lago com **estaca do gancho** do outro lado | Gancho |
+| Arbusto | espada (corta) ou Levantar |
+| Vaso | Levantar ou Bomba |
+| Cristal | Arrancada (botas) |
+| Bloco | jeito "empurrar" |
+| Sala escura | Lanterna |
+| Inimigo que atira pedras | Escudo |
+
+- Quem já sabe uma habilidade **guarda as duas**: o jogador troca com {cycle} (C no teclado).
+- Na demo, a Pulseira ensina **Levantar** ao Tano, e logo depois os vasos tampam a saída. Esse é o padrão.
+
+**NPC que muda de fala depois de um item:** por enquanto é feito no JSON avançado (campo `stages`).
+Veja como no [GUIA-DESIGN.md](GUIA-DESIGN.md#habilidades-que-abrem-a-história). A Mestra Ana, no
+Campo de Treino da demo, é um exemplo pronto.
+
+## 12. Ambientação e música
+
+No painel da direita, para a sala aberta:
+
+- **Hora:** dia, amanhecer, pôr do sol, noite ou caverna (escuro de verdade, precisa de luz).
+- **Clima:** folhas, pétalas, vaga-lumes, chuva, neve ou poeira.
+- **sombra de nuvens** e **raios de sol**.
+- **ver no editor** mostra a ambientação enquanto você pinta.
+- **Música desta sala** (depois de adicionar a música em Assets, passo 13).
+
+À noite, postes, janelas, tochas e vitrines acendem sozinhos.
+
+## 13. Seus desenhos e sons
+
+A engine desenha e faz os sons de tudo sozinha, mas você pode trocar pelos seus.
+No painel da direita, abra **Assets: imagens, sons e música**:
+
+1. Clique em **+ Adicionar arquivos…** (ou arraste os arquivos). PNG para imagens; WAV, MP3 ou OGG para sons.
+2. Ligue cada arquivo ao que ele substitui:
+   - **Sprites:** um PNG para um personagem, NPC ou inimigo. A folha tem **4 linhas**
+     (olhando para baixo, cima, esquerda, direita) e uma coluna por quadro da caminhada, em quadros de 16×16.
+   - **Arte dos tiles:** escolha um PNG de tileset e a coluna e linha do desenho (em blocos de 16 px).
+   - **Sons:** cada efeito (ataque, abrir baú, menu...) pode virar um arquivo seu.
+   - **Música:** do título, padrão das salas, ou de uma sala só.
+
+Os arquivos ficam **dentro** do `.json`. Prefira arquivos pequenos: música curta em loop, em OGG ou MP3.
+
+## 14. Controles
+
+No painel da direita, abra **Controles (padrão do jogo)**:
+
+- **+ tecla:** clique e aperte a tecla. **×** remove.
+- **+ botão:** escolhe um botão do controle.
+- **o jogador pode mudar os controles:** deixa o jogador remapear no menu de pausa.
+  Desmarque para travar no seu padrão.
+
+## 15. Compartilhe o jogo
+
+- **Exportar jogo** gera um arquivo `.html` com o jogo inteiro. Quem receber abre com dois cliques,
+  até sem internet. Use para mandar para amigos testarem.
+- Ou mande o `.json`. A pessoa abre em https://joaolfig.github.io/engine/ → **Jogar**.
+
+## 16. Receitas prontas
+
+**Porta trancada com chave**
+1. Pinte uma **Porta trancada** `&` no caminho.
+2. Ponha um baú com **Chave Pequena** antes dela (na mesma sala ou em outra).
+3. A party gasta a chave ao abrir a porta. Uma chave abre uma porta.
+
+**Puzzle de bloco e portão**
+1. Pinte **Placas de pressão** `o` e o mesmo número de **Blocos** `B`.
+2. Pinte um **Portão** `|`.
+3. Com todos os blocos sobre as placas, o portão abre. Quem empurra é o personagem com o jeito "empurrar".
+
+**Caminho que só um personagem passa**
+- Água funda no meio: só quem nada atravessa.
+- Buraco: só quem pula.
+- Rocha rachada: só quem quebra.
+
+**Sala escura**
+1. Escolha **Hora: caverna** na sala.
+2. Ponha tochas `!`, ou deixe o jogador usar a Lanterna.
+
+**Baú de recompensa por lutar**
+1. Ponha inimigos na sala e um baú.
+2. Marque o baú como **secreto**. Ele aparece quando o último inimigo cai.
+
+**Atalho de volta (mão única)**
+- Pinte uma fileira de **Barranco** `\`. A party pula para baixo, mas não sobe.
+- Deixe uma passagem em outro lugar se o jogador precisar voltar.
+
+**Recompensa no fim da trilha**
+- Um baú com **Recipiente de Coração** aumenta a vida máxima. Guarde para depois de um desafio.
+
+## 17. Problemas comuns
+
+| Problema | O que fazer |
+|---|---|
+| O site mostra a versão antiga | aperte **Ctrl+F5** |
+| "Avisos do projeto" mostra mensagens em vermelho | leia: dizem exatamente o que está errado (ex.: tile desconhecido, item que não existe) |
+| Não consigo passar de uma sala para a outra | confira se os buracos nas paredes estão **na mesma linha** nas duas salas |
+| O jogo não começa | precisa de pelo menos 1 herói na party; confira os **Avisos do projeto** |
+| O texto da placa está na placa errada | a ordem é de cima para baixo, da esquerda para a direita |
+| Excluí algo sem querer | **↶** (Ctrl+Z) desfaz |
+| Fechei o navegador sem salvar | abra o editor e clique em **↺ Continuar de onde parei** |
+| Salvar baixa um arquivo novo toda vez | você está no Firefox ou Safari; use Chrome ou Edge |
+| O NPC ou inimigo não aparece no mapa | na janela 👥, use **🖌 Pintar no mapa** e clique na sala |
+
+## 18. Glossário
+
+| Palavra | Quer dizer |
+|---|---|
+| **Tile** | um quadradinho de 16×16 do mapa (chão, parede, objeto) |
+| **Sala** | uma tela do jogo, com 16×11 tiles |
+| **Party** | o grupo de heróis (até 4). Só o da frente aparece agindo, os outros seguem atrás |
+| **Líder** | o herói da frente, que o jogador controla |
+| **Habilidade** | o que o herói faz com o botão de habilidade (pular, quebrar, gancho...) |
+| **Jeito / traço** | algo que o herói faz sempre, sem botão (nadar, empurrar) |
+| **NPC** | personagem que fala e não luta |
+| **Drop** | o que cai de um inimigo derrotado |
+| **Asset** | um arquivo seu (imagem, som ou música) dentro do jogo |
+| **Sprite** | o desenho de um personagem, em quadros |
+| **`.json`** | o arquivo do jogo. Guarda tudo: salas, personagens, textos e assets |
+| **Playtest** | jogar para testar (botão ▶ Testar) |

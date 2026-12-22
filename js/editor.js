@@ -840,7 +840,7 @@ ${codes.map((c) => '<script>\n' + safe(c) + '\n<\/script>').join('\n')}
     }
     add('📂 Abrir arquivo…', 'um .json do seu computador', openFile);
     add('✚ Novo jogo', 'começa com uma sala vazia', () => setProject(G.Project.blank(), 'novo'));
-    add('★ Abrir a demo', 'cinco salas de exemplo', loadDemo);
+    add('★ Abrir a demo', 'salas de exemplo, com a Trilha das Habilidades', loadDemo);
     if (!FS) box.insertAdjacentHTML('beforeend', '<p style="margin:14px 0 0">Dica: no Chrome ou no Edge o editor salva direto no arquivo. Neste navegador, "Salvar" baixa uma cópia.</p>');
 
     // projeto vazio de fundo enquanto a janela está aberta

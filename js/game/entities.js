@@ -1,0 +1,293 @@
+// Entidades: tudo que vive numa sala e não é tile (blocos, itens, inimigos, projéteis).
+(function () {
+  const T = G.TILE, R = G.rect;
+
+  // ---------------- Bloco empurrável ----------------
+  class Block {
+    constructor(x, y) {
+      this.x = x; this.y = y;
+      this.tx = Math.floor(x / T); this.ty = Math.floor(y / T);
+      this.w = 16; this.h = 16;
+      this.solid = true; this.pushable = true; this.pressesPlates = true;
+      this.move = null;
+    }
+    tryPush(d, g) {
+      if (this.move) return;
+      const room = g.room, nx = this.tx + d.x, ny = this.ty + d.y;
+      // Nunca deixa o bloco nas bordas da sala (evita bloquear saídas = soft-lock).
+      if (nx < 1 || ny < 1 || nx > G.COLS - 2 || ny > G.ROWS - 2) return G.Sfx.play('error');
+      const t = room.tile(nx, ny);
+      if (!t || t.solid || t.water || t.gate) return G.Sfx.play('error');
+      const box = { x: nx * T + 8, y: ny * T + 8, w: 14, h: 14 };
+      if (room.entities.some((e) => e !== this && !e.dead && (e.solid || e.enemy) && G.overlap(box, e))) return;
+      this.move = { x0: this.x, y0: this.y, x1: box.x, y1: box.y, t: 0 };
+      this.tx = nx; this.ty = ny;
+      G.Sfx.play('push');
+    }
+    update(dt, g) {
+      if (!this.move) return;
+      const m = this.move;
+      m.t = Math.min(1, m.t + dt / 0.2);
+      this.x = G.lerp(m.x0, m.x1, m.t);
+      this.y = G.lerp(m.y0, m.y1, m.t);
+      if (m.t >= 1) {
+        this.move = null;
+        const t = g.room.tile(this.tx, this.ty);
+        if (t && t.pit) { // bloco cai no buraco e vira chão
+          g.room.setTile(this.tx, this.ty, 'f');
+          this.dead = true;
+          g.burst(this.x, this.y, '#a68a6d', 12, 50);
+          G.Sfx.play('fill');
+          g.toast('O bloco tapou o buraco!');
+        }
+      }
+    }
+    draw(b) {
+      const x = Math.round(this.x - 8), y = Math.round(this.y - 8);
+      R(b, '#4b3f36', x, y + 2, 16, 14);
+      R(b, '#a68a6d', x, y, 16, 13);
+      R(b, '#c7ab8b', x + 1, y + 1, 14, 2);
+      R(b, '#8a6f55', x + 3, y + 4, 10, 6);
+      R(b, '#a68a6d', x + 4, y + 5, 8, 4);
+    }
+  }
+
+  // ---------------- Coração ----------------
+  class Heart {
+    constructor(x, y, dropped) {
+      this.x = x; this.y = y; this.w = 10; this.h = 10; this.t = 0;
+      this.life = dropped ? 8 : Infinity;
+      this.transient = !!dropped;
+    }
+    update(dt, g) {
+      this.t += dt; this.life -= dt;
+      if (this.life <= 0) { this.dead = true; return; }
+      const p = g.party;
+      if (p.state !== 'fall' && p.hp < p.maxHp && G.overlap(this, p)) {
+        p.hp = Math.min(p.maxHp, p.hp + 2);
+        this.dead = true;
+        G.Sfx.play('heart');
+        g.burst(this.x, this.y - 6, '#ff5d73', 6, 30);
+      }
+    }
+    draw(b) {
+      if (this.life < 2 && Math.floor(this.t * 10) % 2) return;
+      G.shadow(b, this.x, this.y + 4, 6);
+      G.drawHeart(b, this.x - 3, this.y - 6 + Math.round(Math.sin(this.t * 4)), 2);
+    }
+  }
+
+  // ---------------- Cristal (objetivo) ----------------
+  class Crystal {
+    constructor(x, y) { this.x = x; this.y = y; this.w = 12; this.h = 12; this.t = 0; }
+    update(dt, g) {
+      this.t += dt;
+      if (Math.random() < 0.08) g.burst(this.x + (Math.random() * 12 - 6), this.y - 10, '#bff7ff', 1, 10);
+      const p = g.party;
+      if (p.state === 'normal' && G.overlap(this, p)) g.win();
+    }
+    draw(b) {
+      const x = Math.round(this.x), y = Math.round(this.y - 8 + Math.sin(this.t * 3) * 2);
+      G.shadow(b, this.x, this.y + 5, 10);
+      b.fillStyle = '#3aa7d8';
+      b.beginPath(); b.moveTo(x, y - 8); b.lineTo(x + 6, y - 1); b.lineTo(x, y + 8); b.lineTo(x - 6, y - 1); b.fill();
+      b.fillStyle = '#bff4ff';
+      b.beginPath(); b.moveTo(x, y - 8); b.lineTo(x, y + 8); b.lineTo(x - 6, y - 1); b.fill();
+      R(b, '#ffffff', x - 3, y - 3, 1, 2);
+    }
+  }
+
+  // ---------------- Bolha (projétil) ----------------
+  class Bubble {
+    constructor(x, y, d, k) {
+      this.x = x; this.y = y; this.w = 8; this.h = 8;
+      this.vx = d.x * k.speed; this.vy = d.y * k.speed;
+      this.life = k.range; this.damage = k.damage; this.transient = true;
+    }
+    update(dt, g) {
+      this.life -= dt;
+      if (this.life <= 0) return this.pop(g);
+      const r = G.moveEntity(this, this.vx * dt, this.vy * dt, g.room, { flying: true });
+      if (r.hitX || r.hitY) return this.pop(g);
+      for (const e of g.room.entities) {
+        if (e.enemy && !e.dead && G.overlap(this, e)) { e.hit(this.damage, this, g); return this.pop(g); }
+      }
+    }
+    pop(g) {
+      this.dead = true;
+      g.burst(this.x, this.y - 7, '#bfe9ff', 6, 40);
+      G.Sfx.play('pop');
+    }
+    draw(b) {
+      const x = Math.round(this.x), y = Math.round(this.y - 7);
+      R(b, '#7fc8f0', x - 2, y - 3, 4, 6);
+      R(b, '#7fc8f0', x - 3, y - 2, 6, 4);
+      R(b, '#dff6ff', x - 1, y - 2, 2, 2);
+    }
+  }
+
+  // ---------------- Pedra de inimigo (projétil) ----------------
+  class Rock {
+    constructor(x, y, d, speed, damage) {
+      this.x = x; this.y = y; this.w = 6; this.h = 6;
+      this.vx = d.x * speed; this.vy = d.y * speed; this.damage = damage; this.transient = true; this.t = 0;
+    }
+    update(dt, g) {
+      this.t += dt;
+      const r = G.moveEntity(this, this.vx * dt, this.vy * dt, g.room, { flying: true });
+      if (r.hitX || r.hitY || this.t > 2) { this.dead = true; g.burst(this.x, this.y - 4, '#8a6f55', 5, 30); return; }
+      const p = g.party;
+      if (p.state !== 'fall' && p.z < 4 && G.overlap(this, p)) { p.damage(this.damage, this); this.dead = true; }
+    }
+    draw(b) {
+      const x = Math.round(this.x), y = Math.round(this.y - 4);
+      G.shadow(b, x, this.y + 3, 5);
+      R(b, '#5a4632', x - 3, y - 2, 6, 5); R(b, '#a68a6d', x - 2, y - 3, 4, 4); R(b, '#d9c4a5', x - 1, y - 2, 1, 1);
+    }
+  }
+
+  // ---------------- Inimigos (dados vêm do projeto) ----------------
+  // Padrões de movimento no estilo de Link's Awakening: só 4 ou 8 direções (nada de ângulo livre),
+  // trocas de direção em intervalos aleatórios, pausas antes de atirar.
+  const DIR4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const facingOf = (d) => (Math.abs(d.x) >= Math.abs(d.y) ? (d.x < 0 ? 'left' : 'right') : d.y < 0 ? 'up' : 'down');
+  function wander(e, dt, g, allowStop) {
+    e.thinkT -= dt;
+    if (e.thinkT <= 0) {
+      e.thinkT = 0.6 + Math.random() * 1.2;
+      const opts = allowStop ? DIR4.concat([[0, 0]]) : DIR4;
+      const o = opts[(Math.random() * opts.length) | 0];
+      e.dir = { x: o[0], y: o[1] };
+      if (o[0] || o[1]) e.facing = facingOf(e.dir);
+    }
+    const r = G.moveEntity(e, e.dir.x * e.speed * dt, e.dir.y * e.speed * dt, g.room, e.mover);
+    if (r.hitX || r.hitY) e.thinkT = 0; // bateu: escolhe outra direção
+  }
+
+  // Comportamentos que o projeto pode escolher em enemies.<id>.ai
+  G.EnemyAI = {
+    parado() {},
+    // Anda em 4 direções e às vezes para (gosmas, Zols).
+    vagar(e, dt, g) { wander(e, dt, g, true); },
+    // Vaga; quando a party chega perto, persegue em 8 direções (como Moblins/Darknuts).
+    perseguir(e, dt, g) {
+      const p = g.party;
+      const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy);
+      if (d < (e.def.range || 80) && d > 1 && p.state !== 'fall') {
+        const sp = e.def.chaseSpeed || e.speed * 1.4;
+        const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4); // trava em 8 direções
+        e.dir = { x: Math.cos(a), y: Math.sin(a) };
+        e.facing = facingOf(e.dir);
+        const k = Math.abs(e.dir.x) > 0.1 && Math.abs(e.dir.y) > 0.1 ? G.Physics.diagonal / Math.SQRT1_2 : 1;
+        G.moveEntity(e, e.dir.x * sp * k * dt, e.dir.y * sp * k * dt, g.room, e.mover);
+      } else wander(e, dt, g, true);
+    },
+    // Estilo Octorok: anda em 4 direções, para, e atira uma pedra pra frente.
+    atirador(e, dt, g) {
+      if (e.aim > 0) {
+        e.aim -= dt;
+        if (e.aim <= 0) {
+          const d = G.DIR[e.facing];
+          g.room.entities.push(new Rock(e.x + d.x * 8, e.y + d.y * 8, d, e.def.shotSpeed || 110, e.def.damage));
+          G.Sfx.play('pop');
+          e.thinkT = 0;
+        }
+        return;
+      }
+      const before = e.thinkT;
+      wander(e, dt, g, false);
+      if (before > 0 && e.thinkT <= 0 && Math.random() < (e.def.shootChance ?? 0.5)) e.aim = 0.45;
+    },
+  };
+
+  // Visuais que o projeto pode escolher em enemies.<id>.look.style
+  G.EnemyStyles = {
+    slime(b, e, x, y, L) {
+      const sq = Math.round(Math.sin(e.t * 7));
+      R(b, L.dark || '#5b2a86', x - 6, y - 7 + sq, 12, 7 - sq);
+      R(b, L.body || '#8e4fc4', x - 5, y - 8 + sq, 10, 6 - sq);
+      R(b, '#ffffff55', x - 3, y - 7 + sq, 2, 1);
+      R(b, '#fff', x - 3, y - 5 + sq, 2, 2); R(b, '#fff', x + 1, y - 5 + sq, 2, 2);
+      R(b, '#1d1a26', x - 2, y - 4 + sq, 1, 1); R(b, '#1d1a26', x + 1, y - 4 + sq, 1, 1);
+    },
+    octorok(b, e, x, y, L) {
+      const f = e.facing || 'down', d = G.DIR[f], st = Math.floor(e.t * 8) % 2;
+      R(b, L.dark || '#7a2a1a', x - 6, y - 10, 12, 9);
+      R(b, L.body || '#d0553a', x - 5, y - 11, 10, 8);
+      R(b, '#f39a7a', x - 3, y - 10, 3, 1);
+      R(b, L.dark || '#7a2a1a', x - 5 + st, y - 2, 2, 2); R(b, L.dark || '#7a2a1a', x + 2 - st, y - 2, 2, 2);
+      R(b, '#2a1410', x + d.x * 6 - 1, y - 7 + d.y * 5, 3, 3); // boca (lado do tiro)
+      if (f !== 'up') { R(b, '#fff', x - 3, y - 8, 2, 2); R(b, '#fff', x + 1, y - 8, 2, 2); R(b, '#1d1a26', x - 2 + d.x, y - 7, 1, 1); R(b, '#1d1a26', x + 2 + d.x, y - 7, 1, 1); }
+      if (e.aim > 0 && Math.floor(e.aim * 20) % 2) R(b, '#ffffff88', x - 5, y - 11, 10, 8);
+    },
+    besouro(b, e, x, y, L) {
+      const lg = Math.floor(e.t * 10) % 2;
+      for (let i = 0; i < 3; i++) {
+        R(b, '#1d1a26', x - 7, y - 7 + i * 2 + (lg && i === 1 ? 1 : 0), 1, 1);
+        R(b, '#1d1a26', x + 6, y - 7 + i * 2 + (!lg && i === 1 ? 1 : 0), 1, 1);
+      }
+      R(b, L.dark || '#4a1a16', x - 6, y - 9, 12, 8);
+      R(b, L.body || '#9b3226', x - 5, y - 9, 10, 6);
+      R(b, '#e07a62', x - 4, y - 8, 3, 1);
+      R(b, L.dark || '#4a1a16', x, y - 9, 1, 7);
+      R(b, '#1d1a26', x - 3, y - 11, 6, 2);
+      R(b, '#ffdd55', x - 2, y - 11, 1, 1); R(b, '#ffdd55', x + 1, y - 11, 1, 1);
+    },
+  };
+
+  class Enemy {
+    constructor(x, y, def) {
+      this.def = def;
+      this.x = x; this.y = y; this.w = 12; this.h = 10;
+      this.hp = def.hp; this.speed = def.speed;
+      this.enemy = true;
+      this.dir = { x: 0, y: 0 }; this.facing = 'down'; this.aim = 0; this.thinkT = Math.random(); this.hurtT = 0; this.kb = { x: 0, y: 0 };
+      this.t = Math.random() * 10;
+      this.mover = { avoidPits: true };
+    }
+    update(dt, g) {
+      this.t += dt;
+      if (this.hurtT > 0) {
+        this.hurtT -= dt;
+        G.moveEntity(this, this.kb.x * dt, this.kb.y * dt, g.room, this.mover);
+      } else (G.EnemyAI[this.def.ai] || G.EnemyAI.vagar)(this, dt, g);
+      const p = g.party;
+      if (p.state !== 'fall' && p.z < 4 && G.overlap(this, p)) p.damage(this.def.damage, this);
+    }
+    hit(dmg, src, g) {
+      if (this.hurtT > 0.1) return;
+      this.hp -= dmg;
+      this.hurtT = 0.25;
+      const a = Math.atan2(this.y - src.y, this.x - src.x);
+      this.kb = { x: Math.cos(a) * 180, y: Math.sin(a) * 180 };
+      this.aim = 0;
+      G.Sfx.play('hit');
+      if (this.hp <= 0) {
+        this.dead = true;
+        G.Sfx.play('kill');
+        g.burst(this.x, this.y - 4, '#ffffff', 10, 60);
+        g.burst(this.x, this.y - 4, (this.def.look && this.def.look.body) || '#8e4fc4', 8, 40);
+        if (Math.random() < (this.def.dropChance ?? 0.35)) g.room.entities.push(new Heart(this.x, this.y, true));
+      }
+    }
+    draw(b) {
+      const L = this.def.look || {};
+      const x = Math.round(this.x), y = Math.round(this.y) + 4;
+      G.shadow(b, x, y, 12);
+      if (this.hurtT > 0 && Math.floor(this.hurtT * 30) % 2) b.globalAlpha = 0.4;
+      (G.EnemyStyles[L.style] || G.EnemyStyles.slime)(b, this, x, y, L);
+      b.globalAlpha = 1;
+    }
+  }
+
+  // Caracteres de mapa fixos da engine. Inimigos são adicionados a partir do projeto (G.Project).
+  G.BaseSpawns = {
+    P: { floor: '.', name: 'Início da party' },
+    B: { floor: '.', name: 'Bloco empurrável', create: (x, y) => new Block(x, y), resetOnEnter: true },
+    h: { floor: '.', name: 'Coração', create: (x, y) => new Heart(x, y, false) },
+    '*': { floor: '.', name: 'Cristal (vitória)', create: (x, y) => new Crystal(x, y) },
+  };
+  G.Spawns = Object.assign({}, G.BaseSpawns);
+
+  Object.assign(G, { Block, Heart, Crystal, Bubble, Rock, Enemy });
+})();

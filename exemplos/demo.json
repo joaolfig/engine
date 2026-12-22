@@ -1,0 +1,170 @@
+{
+  "format": "trio-projeto",
+  "id": "demo-projeto-trio",
+  "version": 1,
+  "title": "Projeto Trio",
+  "settings": {
+    "maxHp": 6,
+    "start": [0, 0],
+    "allowRemap": true
+  },
+  "controls": {
+    "keyboard": {
+      "attack": ["KeyJ", "KeyZ", "Space"],
+      "ability": ["KeyK", "KeyX"]
+    },
+    "gamepad": {
+      "attack": [0],
+      "ability": [1, 2]
+    }
+  },
+  "party": ["tano", "lira", "pip"],
+  "characters": {
+    "tano": {
+      "name": "Tano",
+      "role": "O Forte",
+      "speed": 52,
+      "damage": 2,
+      "ability": "quebrar",
+      "traits": ["empurrar"],
+      "look": { "style": "knight", "body": "#b8483a", "bodyD": "#7e2c24", "trim": "#f2c94c", "skin": "#f1c08e", "hair": "#8d8fa6", "dark": "#3b2c2c", "weapon": "#e6edf3" }
+    },
+    "lira": {
+      "name": "Lira",
+      "role": "A Acrobata",
+      "speed": 66,
+      "damage": 1,
+      "ability": "pular",
+      "params": { "airSpeed": 1.5 },
+      "traits": [],
+      "look": { "style": "acro", "body": "#3e9c5c", "bodyD": "#276b3d", "trim": "#f4ecd8", "skin": "#f3c69c", "hair": "#e2742b", "dark": "#3a2a20", "weapon": "#f6d365" }
+    },
+    "pip": {
+      "name": "Pip",
+      "role": "O Nadador",
+      "speed": 60,
+      "swimSpeed": 1.0,
+      "damage": 1,
+      "ability": "bolha",
+      "params": { "speed": 150, "range": 0.7, "damage": 1, "cooldown": 0.45 },
+      "traits": ["nadar"],
+      "look": { "style": "blob", "body": "#4aa6e0", "bodyD": "#2f78ad", "trim": "#dff4ff", "hair": "#2a6a9c", "dark": "#1f4f78", "weapon": "#a8e6ff" }
+    }
+  },
+  "enemies": {
+    "slime": {
+      "name": "Gosma",
+      "char": "s",
+      "hp": 2, "speed": 26, "damage": 1, "ai": "vagar",
+      "look": { "style": "slime", "body": "#8e4fc4", "dark": "#5b2a86" }
+    },
+    "octorok": {
+      "name": "Polvo",
+      "char": "r",
+      "hp": 2, "speed": 30, "damage": 1, "ai": "atirador", "shotSpeed": 110, "shootChance": 0.5,
+      "look": { "style": "octorok", "body": "#d0553a", "dark": "#7a2a1a" }
+    },
+    "besouro": {
+      "name": "Besouro",
+      "char": "c",
+      "hp": 3, "speed": 28, "chaseSpeed": 42, "range": 80, "damage": 1, "ai": "perseguir",
+      "look": { "style": "besouro", "body": "#9b3226", "dark": "#4a1a16" }
+    }
+  },
+  "rooms": {
+    "0,0": {
+      "name": "Clareira do Início",
+      "map": [
+        "################",
+        "#..,....T....,.#",
+        "#.P.....T..S...#",
+        "#...,..........#",
+        "#..T.......,....",
+        "#....::::::::::.",
+        "#..S.:.....s....",
+        "#....:..T......#",
+        "#.,..:.....,..T#",
+        "#....h.........#",
+        "################"
+      ],
+      "signs": [
+        "Bem-vindos! {attack} ataca e lê placas. {ability} usa a habilidade de quem está na frente. {start} pausa e abre os controles.",
+        "Troque de personagem com {prev}/{next} ou {slot1}/{slot2}/{slot3}.\nTano quebra rochas e empurra blocos. Lira pula buracos. Pip nada e solta bolhas."
+      ]
+    },
+    "1,0": {
+      "name": "Abismo",
+      "map": [
+        "################",
+        "#......__......#",
+        "#..h...__......#",
+        "#......__...c..#",
+        ".......__.......",
+        "...S...__.......",
+        ".......__.......",
+        "#......__......#",
+        "#..T...__..T...#",
+        "#......__......#",
+        "################"
+      ],
+      "signs": [
+        "Um abismo! Só a Lira consegue pular por cima ({ability}). Olhe para o buraco antes de pular."
+      ]
+    },
+    "2,0": {
+      "name": "Lago Fundo",
+      "map": [
+        "################",
+        "#....S......s..#",
+        "#.~~~~~~~~~~~~.#",
+        "#.~~~~~~~~~~~~.#",
+        "..~~~~~~~~~~~~.#",
+        "..~~~~~~~~~~~~.#",
+        "..~~~~~~~~~~~~.#",
+        "#~~~~~~~~~~~~~~#",
+        "#~~~~~~~~~~~~~~#",
+        "#~~~~~....~~~~~#",
+        "#######..#######"
+      ],
+      "signs": [
+        "Água funda. Só o Pip sabe nadar. Do outro lado do lago tem uma passagem para o sul."
+      ]
+    },
+    "2,1": {
+      "name": "Salão dos Blocos",
+      "map": [
+        "#######..#######",
+        "#......%%......#",
+        "#..............#",
+        "#..B.....o.....#",
+        "|..............#",
+        "|....B.........#",
+        "|.........o....#",
+        "#..............#",
+        "#..s........s..#",
+        "#.....S........#",
+        "################"
+      ],
+      "signs": [
+        "Só o Tano é forte o bastante para empurrar blocos. Coloque um bloco em cada placa para abrir o portão a oeste."
+      ]
+    },
+    "1,1": {
+      "name": "Santuário do Cristal",
+      "map": [
+        "################",
+        "#..............#",
+        "#.h..........h.#",
+        "#...T......T...#",
+        "#...............",
+        "#.......*.......",
+        "#...............",
+        "#...T......T...#",
+        "#...c......c...#",
+        "#......r.......#",
+        "################"
+      ],
+      "signs": []
+    }
+  }
+}

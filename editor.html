@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Editor — Projeto Trio</title>
+  <style>
+    :root { --bg:#14111d; --panel:#1d1a2a; --line:#2f2a44; --text:#e8e4f4; --mut:#9c95b8; --acc:#f7d354; --bad:#ff8a8a; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.4 "Segoe UI", system-ui, sans-serif; }
+    header { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+    header h1 { font-size: 14px; margin: 0 8px 0 0; color: var(--acc); }
+    input, textarea, button, select { font: inherit; color: var(--text); background: #262238; border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+    button { cursor: pointer; }
+    button:hover { border-color: var(--acc); }
+    button.primary { background: var(--acc); color: #1b1726; border-color: var(--acc); font-weight: 600; }
+    #status { color: var(--mut); margin-left: auto; font-size: 12px; }
+    main { display: grid; grid-template-columns: 230px 1fr 340px; height: calc(100% - 50px); }
+    aside, section { overflow: auto; padding: 10px; }
+    aside { background: var(--panel); }
+    aside.left { border-right: 1px solid var(--line); }
+    aside.right { border-left: 1px solid var(--line); }
+    h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--mut); margin: 14px 0 6px; }
+    h2:first-child { margin-top: 0; }
+    .pal { display: grid; grid-template-columns: 1fr; gap: 3px; }
+    .pal button { display: flex; align-items: center; gap: 8px; text-align: left; padding: 3px 6px; background: transparent; border-color: transparent; }
+    .pal button.sel { border-color: var(--acc); background: #2a2540; }
+    .pal canvas { width: 32px; height: 32px; image-rendering: pixelated; flex: none; }
+    .pal code { color: var(--acc); margin-left: auto; }
+    section { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    #view { image-rendering: pixelated; cursor: crosshair; border: 1px solid var(--line); max-width: 100%; }
+    #hover { color: var(--mut); font-size: 12px; min-height: 18px; }
+    .help { color: var(--mut); font-size: 12px; max-width: 864px; }
+    .help kbd { background: #262238; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 11px; }
+    #world { display: grid; gap: 3px; justify-content: start; }
+    #world .cell { width: 38px; height: 30px; padding: 0; font-size: 10px; overflow: hidden; }
+    #world .room { background: #33405e; }
+    #world .room.sel { outline: 2px solid var(--acc); }
+    #world .room.start::after { content: " ★"; color: var(--acc); }
+    #world .add { background: transparent; border-style: dashed; color: var(--mut); }
+    #world .void { width: 38px; height: 30px; }
+    label { display: block; color: var(--mut); font-size: 12px; margin: 6px 0 2px; }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; }
+    textarea { width: 100%; resize: vertical; }
+    #signs textarea { min-height: 52px; }
+    #adv { min-height: 260px; font: 12px/1.35 Consolas, monospace; white-space: pre; }
+    #warnings { color: var(--bad); font-size: 12px; padding-left: 18px; margin: 4px 0; }
+    #warnings:empty::before { content: "Nenhum problema encontrado ✓"; color: #8fdc9b; margin-left: -18px; }
+    details { margin-top: 10px; }
+    summary { cursor: pointer; color: var(--mut); }
+    #ref { font-size: 12px; color: var(--mut); }
+    #ref b { color: var(--text); }
+    #ref code { color: var(--acc); }
+    #controls table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+    #controls td { padding: 3px 2px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    #controls td:first-child { color: var(--mut); width: 34%; }
+    .chip { display: inline-flex; align-items: center; gap: 2px; background: #33405e; border-radius: 4px; padding: 0 2px 0 5px; margin: 1px; font-size: 11px; }
+    .chip b { cursor: pointer; color: var(--mut); padding: 0 3px; font-weight: normal; }
+    .chip b:hover { color: var(--bad); }
+    .addk { padding: 0 5px; font-size: 11px; }
+    .addk.wait { border-color: #8fdc9b; color: #8fdc9b; }
+    #controls select { padding: 0 2px; font-size: 11px; width: 54px; }
+    #controls .opt { display: flex; align-items: center; gap: 6px; color: var(--mut); font-size: 12px; margin-top: 6px; }
+    #welcome { position: fixed; inset: 0; background: rgba(10,8,16,.82); display: flex; align-items: center; justify-content: center; z-index: 10; }
+    #welcome .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 26px 30px; width: 420px; }
+    #welcome h3 { margin: 0 0 4px; color: var(--acc); font-size: 20px; }
+    #welcome p { color: var(--mut); margin: 0 0 16px; font-size: 13px; }
+    #welcome button { display: block; width: 100%; text-align: left; margin-top: 8px; padding: 10px 12px; }
+    #welcome small { display: block; color: var(--mut); }
+    #welcome[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><a href="index.html" style="color:inherit;text-decoration:none">✎ Editor</a></h1>
+    <input id="title" placeholder="Título do jogo" style="width:180px">
+    <button id="btnNew">Novo</button>
+    <button id="btnOpen">Abrir…</button>
+    <button id="btnSave" title="Ctrl+S">Salvar</button>
+    <button id="btnSaveAs">Salvar como…</button>
+    <button id="btnExport" title="Gera um .html com engine + jogo, jogável offline">Exportar jogo</button>
+    <button id="btnUndo" title="Ctrl+Z">↶</button>
+    <button id="btnRedo" title="Ctrl+Y">↷</button>
+    <label style="display:flex;align-items:center;gap:4px;margin:0"><input type="checkbox" id="fromHere"> começar nesta sala</label>
+    <button id="btnPlay" class="primary">▶ Testar</button>
+    <span id="fileName" style="color:var(--text);font-weight:600"></span>
+    <span id="status"></span>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </header>
+  <div id="welcome" hidden>
+    <div class="box">
+      <h3>Editor do Projeto Trio</h3>
+      <p>O jogo fica salvo num arquivo <b>.json</b> no seu computador. Nada é enviado pra internet.</p>
+      <div id="welcomeBtns"></div>
+    </div>
+  </div>
+  <main>
+    <aside class="left">
+      <h2>Terreno</h2>
+      <div class="pal" id="palTiles"></div>
+      <h2>Objetos e inimigos</h2>
+      <div class="pal" id="palSpawns"></div>
+    </aside>
+    <section>
+      <canvas id="view"></canvas>
+      <div id="hover"></div>
+      <div class="help">
+        <kbd>clique</kbd> pinta · <kbd>botão direito</kbd> apaga (grama) · <kbd>Shift</kbd>+clique preenche área ·
+        <kbd>Alt</kbd>+clique copia o tile · <kbd>G</kbd> grade · <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd> desfazer/refazer · <kbd>Ctrl+S</kbd> salvar.
+        Digitar o caractere de um tile (ex. <kbd>#</kbd>, <kbd>~</kbd>) seleciona ele.
+        A borda apagada mostra a beirada das salas vizinhas, pra alinhar as saídas.
+      </div>
+    </section>
+    <aside class="right">
+      <h2>Mapa do mundo</h2>
+      <div id="world"></div>
+      <h2>Sala <span id="roomKey"></span></h2>
+      <label>Nome</label>
+      <input id="roomName" style="width:100%">
+      <div class="row" style="margin-top:6px">
+        <button id="btnStart">★ Sala inicial</button>
+        <button id="btnDelRoom">Excluir sala</button>
+      </div>
+      <label>Textos das placas (na ordem: de cima pra baixo, da esquerda pra direita)</label>
+      <div id="signs"></div>
+      <h2>Avisos do projeto</h2>
+      <ul id="warnings"></ul>
+      <details id="ctlBox">
+        <summary>Controles (padrão do jogo)</summary>
+        <div id="controls"></div>
+      </details>
+      <details>
+        <summary>Personagens, inimigos e party (JSON)</summary>
+        <textarea id="adv" spellcheck="false"></textarea>
+        <div class="row"><button id="btnApply">Aplicar</button><span id="advMsg" style="color:var(--mut)"></span></div>
+      </details>
+      <details>
+        <summary>Referência (gerada pela engine)</summary>
+        <div id="ref"></div>
+      </details>
+    </aside>
+  </main>
+
+  <script src="js/engine/core.js"></script>
+  <script src="js/engine/input.js"></script>
+  <script src="js/engine/audio.js"></script>
+  <script src="js/engine/tiles.js"></script>
+  <script src="js/engine/physics.js"></script>
+  <script src="js/engine/world.js"></script>
+  <script src="js/game/characters.js"></script>
+  <script src="js/game/abilities.js"></script>
+  <script src="js/game/party.js"></script>
+  <script src="js/game/entities.js"></script>
+  <script src="js/engine/project.js"></script>
+  <script src="js/editor.js"></script>
+</body>
+</html>

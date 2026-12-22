@@ -1,0 +1,3 @@
+# Jogos do game designer ficam no computador dele, não no site
+*.json
+!exemplos/*.json

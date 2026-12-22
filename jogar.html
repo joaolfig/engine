@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Projeto Trio</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0d0b14; overflow: hidden; }
+    body { display: flex; align-items: center; justify-content: center; }
+    canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- ENGINE: genérico, serve pra qualquer jogo nesse estilo -->
+  <script src="js/engine/core.js"></script>
+  <script src="js/engine/input.js"></script>
+  <script src="js/engine/audio.js"></script>
+  <script src="js/engine/tiles.js"></script>
+  <script src="js/engine/physics.js"></script>
+  <script src="js/engine/world.js"></script>
+
+  <!-- JOGO: estilos visuais, habilidades, party, inimigos/objetos -->
+  <script src="js/game/characters.js"></script>
+  <script src="js/game/abilities.js"></script>
+  <script src="js/game/party.js"></script>
+  <script src="js/game/entities.js"></script>
+
+  <!-- PROJETO: lê o projeto.json (dados do game designer) -->
+  <script src="js/engine/project.js"></script>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

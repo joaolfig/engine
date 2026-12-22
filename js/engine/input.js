@@ -60,6 +60,7 @@
     padPrev: [],
     state: {},
     prev: {},
+    last: { x: 0, y: 0 },    // última direção apertada em cada eixo
     bindings: clone(DEFAULTS),
     capturing: null,
 
@@ -132,21 +133,30 @@
         for (const a of ACTIONS) if ((gp[a.id] || []).some(b)) s[a.id] = true;
         if (this.bindings.stick) {
           const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
-          if (ax < -0.5) s.left = true;
-          if (ax > 0.5) s.right = true;
-          if (ay < -0.5) s.up = true;
-          if (ay > 0.5) s.down = true;
+          // 8 direções pelo ângulo (fatias iguais de 45°), respondendo já com o analógico a 1/3 do curso
+          if (Math.hypot(ax, ay) > 0.35) {
+            const o = Math.round(Math.atan2(ay, ax) / (Math.PI / 4)); // -4..4, 0 = direita
+            if (Math.abs(o) <= 1) s.right = true;
+            if (Math.abs(o) >= 3) s.left = true;
+            if (o >= 1 && o <= 3) s.down = true;
+            if (o <= -1 && o >= -3) s.up = true;
+          }
         }
       }
       if (this.capturing) for (const a in s) s[a] = false;
       this.state = s;
+      if (this.pressed('left')) this.last.x = -1;
+      if (this.pressed('right')) this.last.x = 1;
+      if (this.pressed('up')) this.last.y = -1;
+      if (this.pressed('down')) this.last.y = 1;
     },
 
     held(a) { return !!this.state[a]; },
     pressed(a) { return !!this.state[a] && !this.prev[a]; },
     rawPressed(code) { return this.rawTapped.has(code); },
-    axisX() { return (this.held('right') ? 1 : 0) - (this.held('left') ? 1 : 0); },
-    axisY() { return (this.held('down') ? 1 : 0) - (this.held('up') ? 1 : 0); },
+    // Direções opostas juntas: vale a última apertada (antes o personagem parava ao inverter rápido)
+    axisX() { const l = this.held('left'), r = this.held('right'); return l && r ? this.last.x : r ? 1 : l ? -1 : 0; },
+    axisY() { const u = this.held('up'), d = this.held('down'); return u && d ? this.last.y : d ? 1 : u ? -1 : 0; },
 
     keyName(code) {
       if (KEY_NAMES[code]) return KEY_NAMES[code];

@@ -20,9 +20,13 @@
       let last = performance.now(), acc = 0;
       const step = 1 / 60;
       const loop = (now) => {
-        acc += Math.min(0.25, (now - last) / 1000);
+        let d = Math.min(0.25, (now - last) / 1000);
         last = now;
-        while (acc >= step) { this.update(step); acc -= step; }
+        // Monitor de 60/120/180/240 Hz: arredonda pro passo exato. Sem isso, a oscilação do relógio
+        // faz um quadro repetir e o seguinte andar em dobro (tranco visível ao caminhar).
+        for (const k of [1, 1 / 2, 1 / 3, 1 / 4]) if (Math.abs(d - step * k) < (k === 1 ? 0.002 : 0.0006)) { d = step * k; break; }
+        acc += d;
+        while (acc >= step - 1e-6) { this.update(step); acc -= step; }
         this.draw();
         requestAnimationFrame(loop);
       };

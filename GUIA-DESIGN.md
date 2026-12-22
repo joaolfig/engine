@@ -318,11 +318,14 @@ vídeo de gameplay. Para mudar, edite `settings.physics` no painel JSON:
 | `pitPull` | 30 | o buraco puxa quem encosta na borda (LA faz isso). `0` desliga |
 | `fallTime` | 0.6 | segundos da queda no buraco |
 | `pushDelay` | 0.25 | segundos empurrando antes do bloco andar |
-| `attackTime` | 0.22 | duração do golpe (fica parado) |
+| `attackTime` | 0.22 | duração do golpe (parado no chão; no ar continua andando, como em LA) |
+| `attackCancel` | 0.117 | segundos até um novo aperto poder emendar outro golpe (LA: 7 quadros) |
+| `inputBuffer` | 0.1 | segundos que um ataque apertado cedo demais fica guardado. `0` desliga (LA não tem) |
+| `airControl` | 0.27 | segundos pra ganhar velocidade máxima no ar (LA: 16 quadros). `0` vira na hora |
 | `scrollTimeH` / `scrollTimeV` | 0.67 / 0.53 | duração da troca de tela (LA: velocidade constante) |
 
 O **pulo** (`pular`) funciona como a Pena de Roc: dá pra guiar no ar, e quem pula parado sobe e
-desce no lugar. A distância é mais ou menos `speed × airSpeed × duration`. Na demo, a Lira usa
+desce no lugar. O pulo guarda o embalo: soltar o direcional no ar não freia. A distância é mais ou menos `speed × airSpeed × duration`. Na demo, a Lira usa
 `airSpeed: 1.5` para passar buracos de 2 tiles. Em LA, a pena sozinha passa só 1 tile.
 
 ### Padrões de movimento dos inimigos (`ai`)

@@ -21,6 +21,7 @@
       this.moving = false;
       this.attackT = 0;
       this.attackDur = 0.22;
+      this.attackBuf = 0; // aperto de ataque guardado (s restantes)
       this.hitSet = null;
       this.pushT = 0;
       this.jump = null;
@@ -77,15 +78,18 @@
       if (this.state === 'jump') {
         // Pulo de Link's Awakening: dá pra guiar no ar, com a mesma velocidade nos dois eixos
         // (na diagonal NÃO fica mais lento, ao contrário de andar). Parado, sobe e desce no lugar.
+        // O pulo guarda o embalo: soltar o direcional não freia, e virar leva alguns quadros (airControl).
         const j = this.jump;
         j.t += dt;
         const ax = G.Input.axisX(), ay = G.Input.axisY();
-        if (ax || ay) {
-          if (ax && !ay) this.facing = ax < 0 ? 'left' : 'right';
-          else if (ay && !ax) this.facing = ay < 0 ? 'up' : 'down';
-        }
-        G.moveEntity(this, ax * j.speed * dt, ay * j.speed * dt, room, this.mover);
-        this.moving = !!(ax || ay);
+        if (this.attackT <= 0) this.face(ax, ay);
+        this.updateAttack(dt, true); // dá pra golpear no ar sem perder velocidade
+        const ac = G.Physics.airControl > 0 ? (j.speed * dt) / G.Physics.airControl : Infinity;
+        const toward = (v, t) => (v < t ? Math.min(t, v + ac) : Math.max(t, v - ac));
+        if (ax || !G.Physics.airControl) j.vx = toward(j.vx, ax * j.speed);
+        if (ay || !G.Physics.airControl) j.vy = toward(j.vy, ay * j.speed);
+        G.moveEntity(this, j.vx * dt, j.vy * dt, room, this.mover);
+        this.moving = !!(j.vx || j.vy);
         const k = Math.min(1, j.t / j.dur);
         this.z = 4 * j.height * k * (1 - k); // parábola (gravidade constante)
         if (k >= 1) {
@@ -108,13 +112,10 @@
       }
 
       // Ataque / interação / habilidade
-      if (this.attackT > 0) {
-        this.attackT -= dt;
-        this.attackHits();
-      } else if (!this.knock) {
-        if (I.pressed('attack')) {
-          if (!this.tryInteract()) this.startAttack();
-        } else if (I.pressed('ability')) {
+      // Vira ANTES de atacar: direção + ataque no mesmo quadro golpeia pro lado novo (ordem do LA)
+      if (this.attackT <= 0 && !this.knock && !this.dash) this.face(I.axisX(), I.axisY());
+      if (!this.updateAttack(dt, false) && !this.knock) {
+        if (I.pressed('ability')) {
           const c = this.char;
           G.Abilities[c.ability].use(g, this, c);
         }
@@ -144,12 +145,6 @@
         const ax = I.axisX(), ay = I.axisY();
         this.moving = this.attackT <= 0 && (ax !== 0 || ay !== 0);
         if (this.moving) {
-          if (ax && !ay) this.facing = ax < 0 ? 'left' : 'right';
-          else if (ay && !ax) this.facing = ay < 0 ? 'up' : 'down';
-          else {
-            const fx = ax < 0 ? 'left' : 'right', fy = ay < 0 ? 'up' : 'down';
-            if (this.facing !== fx && this.facing !== fy) this.facing = fx;
-          }
           const c = this.char;
           const P = G.Physics;
           let sp = (c.speed || P.walkSpeed) * (ax && ay ? P.diagonal : 1);
@@ -231,7 +226,39 @@
       this.game.toast(nc.name + ' — ' + nc.role, 1.1);
     }
 
+    // Vira o personagem. Na diagonal mantém o lado atual se ele já for um dos dois apertados.
+    face(ax, ay) {
+      if (!ax && !ay) return;
+      const fx = ax < 0 ? 'left' : 'right', fy = ay < 0 ? 'up' : 'down';
+      if (!ay) this.facing = fx;
+      else if (!ax) this.facing = fy;
+      else if (this.facing !== fx && this.facing !== fy) this.facing = fx;
+    }
+
+    // Avança o golpe e lê o botão. Retorna true se há (ou começou) um golpe ou interação neste quadro.
+    updateAttack(dt, air) {
+      const P = G.Physics, press = G.Input.pressed('attack');
+      this.attackBuf = Math.max(0, this.attackBuf - dt);
+      if (this.attackT > 0) {
+        this.attackT -= dt;
+        this.attackHits();
+        if (press) this.attackBuf = P.inputBuffer;
+        // Como em LA, apertar de novo no meio do golpe já emenda o próximo
+        const can = this.attackDur - this.attackT >= P.attackCancel - 1e-6;
+        if ((press || this.attackBuf > 0) && can) this.startAttack();
+        return true;
+      }
+      if (this.knock) { if (press) this.attackBuf = P.inputBuffer; return false; }
+      if (press) {
+        if (air || !this.tryInteract()) this.startAttack();
+        return true;
+      }
+      if (this.attackBuf > 0) { this.startAttack(); return true; }
+      return false;
+    }
+
     startAttack(short) {
+      this.attackBuf = 0;
       this.attackDur = short ? 0.15 : G.Physics.attackTime;
       this.attackT = this.attackDur;
       this.hitSet = new Set();
@@ -272,7 +299,9 @@
     startJump(airSpeed, duration, height) {
       if (this.state !== 'normal' || this.attackT > 0) return;
       this.state = 'jump';
-      this.jump = { speed: (this.char.speed || G.Physics.walkSpeed) * airSpeed, t: 0, dur: duration, height };
+      const speed = (this.char.speed || G.Physics.walkSpeed) * airSpeed;
+      const ax = G.Input.axisX(), ay = G.Input.axisY(), k = ax && ay ? G.Physics.diagonal : 1;
+      this.jump = { speed, vx: ax * speed * k, vy: ay * speed * k, t: 0, dur: duration, height };
       G.Sfx.play('jump');
     }
 
@@ -340,7 +369,7 @@
       const d = this.dir;
       const a = Math.atan2(d.y, d.x) + (p - 0.5) * 2.2;
       b.save();
-      b.translate(Math.round(this.x), Math.round(this.y - 4));
+      b.translate(Math.round(this.x), Math.round(this.y - 4 - this.z));
       b.rotate(a);
       G.rect(b, this.char.look.weapon || '#e6edf3', 4, -1, 11, 3);
       G.rect(b, '#ffffff', 5, -1, 9, 1);

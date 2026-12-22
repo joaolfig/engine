@@ -25,7 +25,10 @@
     pitPull: 30,          // px/s que o buraco "puxa" quando o pé encosta na borda (LA puxa)
     fallTime: 0.6,        // s da animação de queda
     pushDelay: 0.25,      // s empurrando antes do bloco andar
-    attackTime: 0.22,     // s do golpe (o personagem fica parado)
+    attackTime: 0.22,     // s do golpe (no chão o personagem fica parado; no ar continua andando, como em LA)
+    attackCancel: 0.117,  // s até um novo aperto poder reiniciar o golpe (LA: 7 quadros)
+    inputBuffer: 0.1,     // s que um aperto de ataque dado cedo demais fica guardado (0 desliga; LA não tem)
+    airControl: 0.27,     // s pra ir de parado à velocidade máxima no ar (LA: 16 quadros). 0 = vira na hora
     scrollTimeH: 0.67,    // s da transição horizontal (LA: 160 px a 4 px/quadro)
     scrollTimeV: 0.53,    // s da transição vertical (LA: 128 px a 4 px/quadro)
   };

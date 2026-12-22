@@ -150,3 +150,7 @@ O arquivo tem `format: "engine-projeto"` (arquivos antigos com `"trio-projeto"` 
 incompatível, suba `G.Project.VERSION` e converta os projetos antigos em `G.Project.load`. Assim os
 arquivos antigos do designer continuam abrindo. Cada mapa é uma lista de 11 strings de 16 caracteres,
 então dá pra comparar versões no git.
+
+## Versão dos arquivos (cache do navegador)
+
+Antes de cada commit, `ferramentas/carimbo.js` acrescenta `?v=data-hora` aos `<script>` e `<link>` de `index.html`, `jogar.html` e `editor.html`. Assim quem abre o site sempre baixa a engine nova. Ele roda sozinho pelo gancho `.git/hooks/pre-commit`. Esse gancho não vai junto com o repositório: num clone novo, rode `node ferramentas/carimbo.js` antes de commitar, ou recrie o gancho.

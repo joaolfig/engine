@@ -128,6 +128,18 @@
         G.moveEntity(this, this.knock.vx * dt, this.knock.vy * dt, room, this.mover);
         if (this.knock.t <= 0) this.knock = null;
         this.moving = false;
+      } else if (this.dash) {
+        // Arrancada: vai reto na direção travada; bate na parede e para
+        const d = this.dash;
+        d.t -= dt;
+        const res = G.moveEntity(this, d.d.x * d.speed * dt, d.d.y * d.speed * dt, room, this.mover, true);
+        this.moving = true; this.walkT += dt * 2;
+        if (Math.random() < 0.5) g.particles.push({ x: this.x - d.d.x * 6, y: this.y + 3, vx: -d.d.x * 20, vy: -8, life: 0.25, c: '#e8dcc0', s: 1 });
+        for (const e of room.entities) {
+          if (e.enemy && !e.dead && !d.hit.has(e) && G.overlap(this, e)) { d.hit.add(e); e.hit(d.damage, this, g); }
+        }
+        if (res.hitX || res.hitY) { this.dash = null; g.shake(0.12); G.Sfx.play('hit'); this.knock = { vx: -d.d.x * 60, vy: -d.d.y * 60, t: 0.12 }; }
+        else if (d.t <= 0) this.dash = null;
       } else {
         const ax = I.axisX(), ay = I.axisY();
         this.moving = this.attackT <= 0 && (ax !== 0 || ay !== 0);
@@ -213,7 +225,7 @@
         return;
       }
       this.index = i;
-      this.pushT = 0;
+      this.pushT = 0; this.dash = null;
       this.game.burst(this.x, this.y - 8, '#ffffff', 10, 50);
       G.Sfx.play('swap');
       this.game.toast(nc.name + ' — ' + nc.role, 1.1);

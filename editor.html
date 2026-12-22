@@ -139,6 +139,16 @@
       <div id="signs"></div>
       <label>Baús <code>$</code> desta sala (na mesma ordem)</label>
       <div id="chests"></div>
+      <label>Ambientação desta sala</label>
+      <div class="map2">
+        <span>Hora</span><select id="ambTime"></select>
+        <span>Clima</span><select id="ambWeather"></select>
+      </div>
+      <div class="row" style="margin-top:4px;font-size:12px">
+        <label style="margin:0"><input type="checkbox" id="ambClouds"> sombra de nuvens</label>
+        <label style="margin:0"><input type="checkbox" id="ambRays"> raios de sol</label>
+        <label style="margin:0"><input type="checkbox" id="ambPreview" checked> ver no editor</label>
+      </div>
       <label>Música desta sala</label>
       <select id="roomMusic" style="width:100%"></select>
       <details id="assetBox">
@@ -180,8 +190,10 @@
   <script src="js/engine/audio.js"></script>
   <script src="js/engine/assets.js"></script>
   <script src="js/engine/tiles.js"></script>
+  <script src="js/engine/tiles-urban.js"></script>
   <script src="js/engine/physics.js"></script>
   <script src="js/engine/world.js"></script>
+  <script src="js/engine/ambience.js"></script>
   <script src="js/game/characters.js"></script>
   <script src="js/game/abilities.js"></script>
   <script src="js/game/party.js"></script>

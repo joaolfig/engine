@@ -43,6 +43,59 @@ O mundo é uma grade de salas. Cada sala é uma tela de **16 x 11 tiles**, e a c
 | `S` | Placa com texto | é sólida. O texto fica em "Textos das placas" |
 | `f` | Buraco tapado | todos (aparece quando um bloco cai num buraco) |
 | `&` | Porta trancada | ninguém. Gasta uma **chave** (aperte atacar de frente pra ela) e vira chão |
+| `=` | Piso de pedra (masmorra, ruína) | todos |
+| `!` | Tocha | ninguém. Ilumina em volta (bom pra salas escuras) |
+
+### Cidade
+
+| Caractere | O que é | Quem atravessa |
+|---|---|---|
+| `-` | Calçada (faz meio-fio sozinha quando encosta na rua) | todos |
+| `+` | Asfalto. A faixa amarela aparece sozinha no meio de uma rua de 2 tiles | todos |
+| `"` | Faixa de pedestre | todos |
+| `@` | Bueiro | todos |
+| `{` | Telhado (coloque em cima das fachadas) | ninguém |
+| `[` | Prédio (fachada com janelas que **acendem à noite**) | ninguém |
+| `]` | Loja (toldo, vitrine e às vezes letreiro de néon) | ninguém |
+| `(` | Poste de luz (acende no escuro) | ninguém |
+| `)` | Máquina de refrigerante (brilha no escuro) | ninguém |
+| `^` `;` `?` | Hidrante, lixeira, banco de praça | ninguém |
+| `<` | Grade | ninguém |
+| `>` | Carro estacionado (a cor muda sozinha) | ninguém |
+
+Os objetos (placas, tochas, postes...) desenham embaixo o mesmo chão que está em volta deles:
+grama lá fora, pedra na masmorra, calçada na cidade. O topo das paredes `#` também muda
+com o tipo de sala: mato num lugar aberto, pedra numa masmorra ou cidade.
+
+### Ambientação (hora do dia e clima)
+
+Cada sala tem uma ambientação, escolhida no editor em **Ambientação desta sala**. Marque
+**ver no editor** pra ter uma prévia ali mesmo.
+
+| Hora (`time`) | Efeito |
+|---|---|
+| `dia` | normal, com sombra de nuvens passando |
+| `amanhecer` | rosado |
+| `tarde` | pôr do sol alaranjado |
+| `noite` | escuro azulado. A party carrega uma luz pequena |
+| `caverna` | quase breu. Só tochas, cristais e lanternas iluminam |
+
+| Clima (`weather`) | |
+|---|---|
+| `folhas`, `petalas` | caem levadas pelo vento |
+| `vagalumes` | piscam e iluminam (lindo à noite) |
+| `chuva` | escurece um pouco e respinga no chão |
+| `neve`, `poeira` | |
+
+Também dá pra ligar `rays` (raios de sol) e desligar `clouds` (sombra de nuvens) ou
+`vignette` (borda escura). No JSON fica assim:
+
+```json
+"ambience": { "time": "noite", "weather": "chuva", "clouds": false }
+```
+
+Pra usar a mesma ambientação no jogo inteiro, ponha ela em `settings.ambience`. Cada sala
+pode mudar só o que quiser.
 
 ### Objetos
 
@@ -157,8 +210,10 @@ use `"windowTop": "#c83a3a", "windowBottom": "#500e0e"`.
 
 No painel "Personagens, inimigos e party (JSON)". Os comentários `//` abaixo só explicam os campos: não copie eles, porque JSON não aceita comentários.
 
+A party tem de **1 a 4** personagens.
+
 ```json
-"party": ["tano", "lira", "pip"],
+"party": ["tano", "lira", "pip", "lumi"],
 "characters": {
   "lira": {
     "name": "Lira",
@@ -172,6 +227,16 @@ No painel "Personagens, inimigos e party (JSON)". Os comentários `//` abaixo s�
   }
 }
 ```
+
+| Habilidade (`ability`) | O que faz |
+|---|---|
+| `quebrar` | quebra rocha rachada `%` |
+| `pular` | pulo guiável por cima de buracos (`duration`, `height`, `airSpeed`) |
+| `bolha` | tiro que atravessa água e buracos (`speed`, `range`, `damage`, `cooldown`) |
+| `correr` | arrancada rápida pra frente, derruba inimigos e para na parede (`speed`, `duration`, `damage`) |
+| `lanterna` | liga/desliga uma luz forte (`radius`). É o que faz uma sala `caverna` ficar jogável |
+
+Estilos de visual (`look.style`): `knight`, `acro`, `blob`, `urbano` (moletom, boné e mochila).
 
 A lista de habilidades, traits, estilos e IAs que existem (com os parâmetros que dá pra
 ajustar) aparece em **Referência**, dentro do editor. Ela é gerada pela própria engine,
@@ -194,6 +259,16 @@ meios corações (`6` = 3 corações).
 
 Se algo estiver errado (linha com tamanho errado, habilidade que não existe, placa sem texto…),
 o painel **Avisos do projeto** diz onde está o problema.
+
+## Menu de pausa
+
+O jogador abre com {start}. O menu tem:
+- **Itens:** o inventário, com a descrição de cada item (o campo `description`).
+- **Status:** visual, papel, velocidade, força, habilidade e traços de cada personagem.
+- **Formação:** escolha dois personagens pra trocar de lugar. A ordem define as teclas 1–4 e quem vem atrás de quem.
+- **Controles** (se `allowRemap` estiver ligado), **Som** e **Título**.
+
+O menu também mostra o tempo de jogo, as moedas, as chaves, o lugar atual e a vida.
 
 ## Trocar de personagem
 

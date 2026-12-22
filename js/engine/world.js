@@ -38,6 +38,10 @@
           if (G.Tiles[ch].plate) this.plates.push({ x, y });
         }
       }
+      // o chão debaixo de objetos/inimigos acompanha o chão em volta (pedra na masmorra)
+      for (const sp of this.spawns) {
+        if (!G.Spawns[sp.ch].floor || G.Spawns[sp.ch].floor === '.') this.grid[sp.y * G.COLS + sp.x] = G.floorNear(this, sp.x, sp.y);
+      }
     }
 
     tile(tx, ty) {
@@ -116,6 +120,16 @@
           const ch = this.grid[ty * G.COLS + tx], art = G.TileArt[ch];
           if (art) b.drawImage(art.img, art.sx, art.sy, T, T, tx * T, ty * T, T, T);
           else G.Tiles[ch].draw(b, tx * T, ty * T, tx, ty, this, time);
+        }
+      }
+    }
+
+    // Partes altas (copa das árvores) desenhadas por cima dos personagens
+    drawTop(b, time) {
+      for (let ty = 0; ty < G.ROWS; ty++) {
+        for (let tx = 0; tx < G.COLS; tx++) {
+          const ch = this.grid[ty * G.COLS + tx], t = G.Tiles[ch];
+          if (t.drawTop && !G.TileArt[ch]) t.drawTop(b, tx * T, ty * T, tx, ty, this, time);
         }
       }
     }

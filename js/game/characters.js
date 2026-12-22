@@ -48,6 +48,25 @@
       if (f !== 'up') eyes(b, f, x, y - 13);
     },
 
+    // Morador da cidade: moletom com capuz, calça jeans, boné e mochila.
+    urbano(b, L, x, y, f, fr) {
+      R(b, '#1d1a26', x - 4, y - 1, 3, 1); R(b, '#1d1a26', x + 1, y - 1, 3, 1); // tênis
+      R(b, L.dark, x - 4, y - 5, 3, fr ? 4 : 5); R(b, L.dark, x + 1, y - 5, 3, fr ? 5 : 4); // calça
+      R(b, L.body, x - 5, y - 11, 10, 7); R(b, L.bodyD, x - 5, y - 5, 10, 1);
+      R(b, L.trim, x - 1, y - 11, 2, 4); // cordão do capuz
+      if (f === 'up') R(b, L.bodyD, x - 4, y - 11, 8, 5); // mochila
+      if (f === 'left') R(b, L.bodyD, x + 4, y - 10, 2, 5);
+      if (f === 'right') R(b, L.bodyD, x - 6, y - 10, 2, 5);
+      R(b, L.skin, x - 4, y - 16, 8, 5);
+      R(b, L.hair, x - 4, y - 16, 8, 1);
+      R(b, L.trim, x - 5, y - 18, 10, 3); // boné
+      if (f === 'down') R(b, L.trim, x - 4, y - 15, 8, 1);
+      if (f === 'left') R(b, L.trim, x - 7, y - 16, 3, 1);
+      if (f === 'right') R(b, L.trim, x + 4, y - 16, 3, 1);
+      if (f === 'up') R(b, L.hair, x - 4, y - 15, 8, 4);
+      else eyes(b, f, x, y - 14);
+    },
+
     // Criaturinha redonda com barbatana.
     blob(b, L, x, y, f, fr) {
       const yy = y + (fr ? -1 : 0);

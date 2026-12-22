@@ -170,15 +170,23 @@
     e.draw(b);
   }
 
-  function drawRoomAt(b, key, ox, oy, clip) {
+  const ambCache = {};
+  function drawRoomAt(b, key, ox, oy, clip, withAmb) {
     const def = project.rooms[key];
     const r = new G.Room(key, def, worldStub);
+    r.amb = ambCache[key] = ambCache[key] || { parts: [], weather: null };
     b.save();
     b.translate(ox, oy);
     if (clip) { b.beginPath(); b.rect(clip[0], clip[1], clip[2], clip[3]); b.clip(); }
     r.drawTiles(b, time);
     for (const s of r.spawns) drawSpawn(b, s.ch, s.x * T + T / 2, s.y * T + T / 2);
+    r.drawTop(b, time);
     b.restore();
+    if (withAmb && $('#ambPreview').checked) {
+      const fake = { project, time, room: r, party: null, state: 'editor', particles: [] };
+      G.Ambience.update(1 / 60, fake);
+      G.Ambience.draw(b, r, ox, oy, fake, { preview: true });
+    }
   }
 
   function frame() {
@@ -203,7 +211,7 @@
           b.globalAlpha = 1;
         }
       }
-      drawRoomAt(b, roomKey, T, T);
+      drawRoomAt(b, roomKey, T, T, null, true);
       if (showGrid) {
         b.fillStyle = 'rgba(255,255,255,0.09)';
         for (let x = 0; x <= COLS; x++) b.fillRect(T + x * T, T, 1, ROWS * T);
@@ -315,6 +323,30 @@
       };
       box.appendChild(ta);
     }
+  }
+
+  // ---------- ambientação da sala ----------
+  function refreshAmbience() {
+    const r = room(), a = r.ambience || {};
+    const fill = (sel, opts, val) => {
+      sel.innerHTML = '';
+      sel.add(new Option('(padrão do jogo)', ''));
+      for (const k in opts) sel.add(new Option(opts[k].label, k));
+      sel.value = val || '';
+    };
+    fill($('#ambTime'), G.AMB_TIMES, a.time);
+    fill($('#ambWeather'), G.AMB_WEATHER, a.weather);
+    const eff = G.Ambience.of({ def: r }, project);
+    $('#ambClouds').checked = !!eff.clouds;
+    $('#ambRays').checked = !!eff.rays;
+  }
+  function setAmb(k, v) {
+    snapshot();
+    const r = room();
+    r.ambience = r.ambience || {};
+    if (v === '' || v == null) delete r.ambience[k]; else r.ambience[k] = v;
+    if (!Object.keys(r.ambience).length) delete r.ambience;
+    changed(); refreshAmbience();
   }
 
   // ---------- baús da sala ----------
@@ -468,6 +500,7 @@
     buildWorld();
     refreshSigns();
     refreshChests();
+    refreshAmbience();
     buildAssets();
     buildPalette();
     fillAdvanced();
@@ -741,6 +774,10 @@ ${codes.map((c) => '<script>\n' + safe(c) + '\n<\/script>').join('\n')}
   $('#assetFile').onchange = (e) => { addAssetFiles([...e.target.files]); e.target.value = ''; };
   $('#assetBox').addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); });
   $('#assetBox').addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); addAssetFiles([...e.dataTransfer.files]); });
+  $('#ambTime').onchange = (e) => setAmb('time', e.target.value);
+  $('#ambWeather').onchange = (e) => setAmb('weather', e.target.value);
+  $('#ambClouds').onchange = (e) => setAmb('clouds', e.target.checked);
+  $('#ambRays').onchange = (e) => setAmb('rays', e.target.checked || null);
   $('#roomMusic').onchange = (e) => { snapshot(); const r = room(); if (e.target.value) r.music = e.target.value; else delete r.music; changed(); };
 
   addEventListener('keydown', (e) => {

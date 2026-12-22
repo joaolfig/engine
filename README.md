@@ -127,6 +127,13 @@ cursor, ícones e o tema `G.UITheme`, vindo de `settings.ui`) e `js/engine/asset
 sons, música em loop e `G.Store`, um armazenamento em IndexedDB pro rascunho e o teste do editor,
 porque com música o projeto passa do limite de 5 MB do localStorage).
 
+### Cenário e ambientação
+
+- `js/engine/tiles.js`: tiles da natureza/masmorra, `G.wind` (vento), oclusão (`ao`), `G.GroundDraw` (tipos de chão) e `G.TileKit` (ferramentas pra outros arquivos de tiles).
+- `js/engine/tiles-urban.js`: cidade. É um bom modelo de "pacote de tiles". Pra criar outro pacote (deserto, neve...), faça um arquivo novo que registre `G.Tiles[...]` e inclua no `jogar.html` e no `editor.html`.
+- Propriedades novas dos tiles: `drawTop` (desenhado por cima dos personagens, ex.: copa da árvore), `glow` (partes que brilham por cima da escuridão), `light` (`{ r, color, y, night }`, ou uma função `(tx, ty)`), `ground` (tipo de chão: as bordas se misturam e os objetos herdam o chão) e `tall: false` (não faz sombra).
+- `js/engine/ambience.js`: hora do dia (`G.AMB_TIMES`), clima (`G.AMB_WEATHER`), mapa de luz em degraus, nuvens, raios, filtro de cor e vinheta. Uma entidade vira fonte de luz com `light` (objeto ou função do tempo).
+
 ### Física calibrada em Link's Awakening
 `G.PHYSICS_DEFAULTS` (em `core.js`) vem do [LADX-Disassembly](https://github.com/zladx/LADX-Disassembly),
 das [medições de velocidade da ZeldaSpeedRuns](https://www.zeldaspeedruns.com/ladx/general/movement-speeds)

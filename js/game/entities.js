@@ -139,6 +139,7 @@
   // ---------------- Cristal (objetivo) ----------------
   class Crystal {
     constructor(x, y) { this.x = x; this.y = y; this.w = 12; this.h = 12; this.t = 0; }
+    light(t) { return { r: 64 + Math.sin(t * 3) * 4, color: '#7fe8ff', dy: 10 }; }
     update(dt, g) {
       this.t += dt;
       if (Math.random() < 0.08) g.burst(this.x + (Math.random() * 12 - 6), this.y - 10, '#bff7ff', 1, 10);
@@ -162,6 +163,7 @@
       this.x = x; this.y = y; this.w = 8; this.h = 8;
       this.vx = d.x * k.speed; this.vy = d.y * k.speed;
       this.life = k.range; this.damage = k.damage; this.transient = true;
+      this.light = { r: 18, color: '#9fe0ff', k: 0.6 };
     }
     update(dt, g) {
       this.life -= dt;

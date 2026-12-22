@@ -64,7 +64,7 @@
       this.party.place(sp.x * T + T / 2, sp.y * T + T / 2);
       r.enter(this);
       this.visited = new Set([r.key]);
-      this.inv = {}; this.coins = 0;
+      this.inv = {}; this.coins = 0; this.playTime = 0;
       const moedas = Object.keys(G.Items).filter((k) => G.Items[k].kind === 'moeda');
       const txt = JSON.stringify([D.rooms, D.enemies]);
       this.usesCoins = moedas.some((k) => txt.includes('"' + k + '"'));
@@ -90,6 +90,7 @@
         case 'boot': return;
         case 'title': this.updateTitle(); break;
         case 'play':
+          this.playTime = (this.playTime || 0) + dt;
           if (I.pressed('start')) { this.openMenu(); break; }
           this.party.update(dt);
           if (this.state !== 'play') break;
@@ -104,6 +105,7 @@
         case 'menu': this.updateMenu(); break;
         case 'controls': this.updateControls(); break;
       }
+      if (this.state !== 'boot' && this.state !== 'menu' && this.state !== 'controls') G.Ambience.update(dt, this);
       this.updateParticles(dt);
     },
 
@@ -203,7 +205,7 @@
       if (!key) { G.Sfx.play('error'); this.openDialog('Está trancada. Precisa de uma chave.'); return; }
       this.inv[key]--;
       if (!this.inv[key]) delete this.inv[key];
-      this.room.setTile(tx, ty, t.unlocksTo || '.');
+      this.room.setTile(tx, ty, t.unlocksTo || G.floorNear(this.room, tx, ty));
       G.Sfx.play('unlock');
       this.burst(tx * T + 8, ty * T + 8, '#ffd86b', 12, 50);
       this.shake(0.1);
@@ -238,14 +240,20 @@
 
     // ---------- roda de troca rápida (segurar o botão) ----------
     openWheel() { this.wheel = { sel: this.party.index, t: 0 }; this.state = 'wheel'; G.Sfx.play('cursor'); },
+    // posição de cada membro na roda: em círculo, começando em cima, sentido horário
+    wheelAngle(i, n) { return -Math.PI / 2 + (i * Math.PI * 2) / n; },
     updateWheel() {
       const I = G.Input, w = this.wheel, n = this.party.ids.length;
-      const dirs = ['up', 'right', 'down', 'left'];
-      dirs.forEach((d, i) => { if (i < n && I.pressed(d) && w.sel !== i) { w.sel = i; G.Sfx.play('cursor'); } });
-      const ax = I.axisX(), ay = I.axisY();
-      if (Math.hypot(ax, ay) > 0.6) {
-        const i = Math.abs(ax) > Math.abs(ay) ? (ax > 0 ? 1 : 3) : ay > 0 ? 2 : 0;
-        if (i < n && w.sel !== i) { w.sel = i; G.Sfx.play('cursor'); }
+      let ax = I.axisX(), ay = I.axisY();
+      if (Math.hypot(ax, ay) > 0.5) {
+        const ang = Math.atan2(ay, ax);
+        let best = w.sel, bd = 9;
+        for (let i = 0; i < n; i++) {
+          let d = Math.abs(ang - this.wheelAngle(i, n)) % (Math.PI * 2);
+          if (d > Math.PI) d = Math.PI * 2 - d;
+          if (d < bd) { bd = d; best = i; }
+        }
+        if (best !== w.sel) { w.sel = best; G.Sfx.play('cursor'); }
       }
       if (!I.held('wheel') || I.pressed('attack')) {
         this.state = 'play';
@@ -288,27 +296,62 @@
         back: I.rawPressed('Escape') || I.pressed('start') || I.pressed('ability'),
       };
     },
+    // ---------- menu de pausa estilo JRPG ----------
     menuItems() {
-      const items = [{ id: 'resume', label: 'Continuar' }];
+      const items = [{ id: 'items', label: 'Itens' }, { id: 'status', label: 'Status' }, { id: 'formation', label: 'Formação' }];
       if (this.project.settings.allowRemap) items.push({ id: 'controls', label: 'Controles' });
       items.push({ id: 'sound', label: 'Som: ' + (G.Sfx.on ? 'sim' : 'não') });
       items.push({ id: 'title', label: 'Título' });
       return items;
     },
-    openMenu() { this.menuSel = 0; this.state = 'menu'; G.Sfx.play('cursor'); },
+    openMenu() { this.menu = { view: 'main', sel: 0, pick: null, member: 0, item: 0 }; this.state = 'menu'; G.Sfx.play('cursor'); },
+    invList() { return Object.keys(this.inv).filter((k) => this.inv[k] > 0 && G.Items[k]); },
     updateMenu() {
-      const n = this.nav(), items = this.menuItems();
-      if (n.up) this.menuSel = (this.menuSel + items.length - 1) % items.length;
-      if (n.down) this.menuSel = (this.menuSel + 1) % items.length;
-      if (n.up || n.down) G.Sfx.play('cursor');
-      if (n.back) { this.state = 'play'; return; }
-      if (!n.ok) return;
-      const id = items[this.menuSel].id;
-      G.Sfx.play('cursor');
-      if (id === 'resume') this.state = 'play';
-      if (id === 'controls') { this.ctlSel = 0; this.ctlBack = 'menu'; this.state = 'controls'; }
-      if (id === 'sound') this.toggleSound();
-      if (id === 'title') this.newGame();
+      const n = this.nav(), m = this.menu, I = G.Input, P = this.party, N = P.ids.length;
+      const left = I.pressed('left') || I.rawPressed('ArrowLeft'), right = I.pressed('right') || I.rawPressed('ArrowRight');
+      const beep = () => G.Sfx.play('cursor');
+      if (m.view === 'main') {
+        const items = this.menuItems();
+        if (n.up || n.down) { m.sel = (m.sel + (n.up ? items.length - 1 : 1)) % items.length; beep(); }
+        if (n.back) { this.state = 'play'; return; }
+        if (!n.ok) return;
+        const id = items[m.sel].id;
+        beep();
+        if (id === 'items') { m.view = 'items'; m.item = 0; }
+        if (id === 'status' || id === 'formation') { m.view = 'pick'; m.after = id; m.member = P.index; m.pick = null; }
+        if (id === 'controls') { this.ctlSel = 0; this.ctlBack = 'menu'; this.state = 'controls'; }
+        if (id === 'sound') this.toggleSound();
+        if (id === 'title') this.newGame();
+        return;
+      }
+      if (m.view === 'items') {
+        const list = this.invList(), c = list.length;
+        if (c && (n.up || n.down || left || right)) {
+          const step = n.up ? -2 : n.down ? 2 : left ? -1 : 1;
+          m.item = (m.item + step + c * 2) % c; beep();
+        }
+        if (n.back || (n.ok && !c)) { m.view = 'main'; beep(); }
+        return;
+      }
+      if (m.view === 'pick') { // escolhendo um membro (pra Status ou Formação)
+        if (n.up || n.down) { m.member = (m.member + (n.up ? N - 1 : 1)) % N; beep(); }
+        if (n.back) { if (m.pick != null) m.pick = null; else m.view = 'main'; beep(); return; }
+        if (!n.ok) return;
+        if (m.after === 'status') { m.view = 'status'; beep(); return; }
+        if (m.pick == null) { m.pick = m.member; beep(); return; }
+        if (m.pick !== m.member) { // troca a ordem; o líder continua o mesmo personagem
+          const lead = P.id, ids = P.ids;
+          [ids[m.pick], ids[m.member]] = [ids[m.member], ids[m.pick]];
+          P.index = ids.indexOf(lead);
+          G.Sfx.play('swap');
+        }
+        m.pick = null;
+        return;
+      }
+      if (m.view === 'status') {
+        if (left || right || n.up || n.down) { m.member = (m.member + (left || n.up ? N - 1 : 1)) % N; beep(); }
+        if (n.back || n.ok) { m.view = 'pick'; beep(); }
+      }
     },
     updateControls() {
       if (this.ctlCapture) return;
@@ -388,12 +431,14 @@
       list.sort((a, c) => a.y - c.y);
       for (const d of list) d.draw(b, this);
       if (withParty) for (const p of this.particles) G.rect(b, p.c, Math.round(p.x), Math.round(p.y), p.s, p.s);
+      room.drawTop(b, this.time);
       // item erguido acima da cabeça (baú / item importante), como em Zelda
       if (withParty && this.state === 'dialog' && this.dialog.item) {
         const p = this.party;
         G.drawItemIcon(b, this.dialog.item, p.x - 5, p.y - 30);
       }
       b.restore();
+      G.Ambience.draw(b, room, ox, oy, this);
     },
 
     // Caixinha com o nome do botão, estilo "botão de console"
@@ -495,16 +540,15 @@
     },
 
     drawWheel(b) {
-      const U = G.UI, t = G.UITheme, p = this.party, w = this.wheel;
+      const U = G.UI, t = G.UITheme, p = this.party, w = this.wheel, n = p.ids.length;
       G.rect(b, 'rgba(5,6,26,0.55)', 0, G.HUD, G.W, G.RH);
-      const cx = G.W / 2, cy = G.HUD + 82;
-      const pos = [[0, -46], [72, 0], [0, 46], [-72, 0]]; // cima, direita, baixo, esquerda
-      p.ids.slice(0, 4).forEach((id, i) => {
-        const [dx, dy] = pos[i], sel = i === w.sel, c = G.Characters[id];
-        const bx = cx + dx - 15, by = cy + dy - 15;
-        U.window(b, bx, by, 30, 30, sel ? { top: G.mixColor(t.windowTop, t.highlight, 0.4) } : null);
-        G.drawChar(b, id, cx + dx, cy + dy + 8, { facing: 'down', frame: sel ? Math.floor(this.time * 6) % 2 : 0 });
-        U.text(b, c.name, cx + dx, by + 33, { align: 'center', color: sel ? t.highlight : t.text, outline: t.outline, shadow: null });
+      const cx = G.W / 2, cy = G.HUD + 84, rx = n > 4 ? 68 : 70, ry = 52;
+      p.ids.forEach((id, i) => {
+        const a = this.wheelAngle(i, n), sel = i === w.sel, c = G.Characters[id];
+        const px = Math.round(cx + Math.cos(a) * rx), py = Math.round(cy + Math.sin(a) * ry);
+        U.window(b, px - 15, py - 15, 30, 30, sel ? { top: G.mixColor(t.windowTop, t.highlight, 0.4) } : null);
+        G.drawChar(b, id, px, py + 8, { facing: 'down', frame: sel ? Math.floor(this.time * 6) % 2 : 0 });
+        U.text(b, c.name, px, py + 18, { align: 'center', color: sel ? t.highlight : t.text, outline: t.outline, shadow: null });
       });
       const c = G.Characters[p.ids[w.sel]], label = c.abilityName, lw = Math.max(70, G.Font.measure(label) + 16);
       U.window(b, cx - lw / 2, cy - 8, lw, 16, { bands: 3 });
@@ -560,55 +604,118 @@
       if (warn) U.text(b, `! ${warn} aviso(s) no projeto (F12)`, G.W / 2, 183, { align: 'center', color: t.danger });
     },
 
+    fmtTime(sec) {
+      sec = Math.floor(sec || 0);
+      const h = Math.floor(sec / 3600), mm = String(Math.floor(sec / 60) % 60).padStart(2, '0'), ss = String(sec % 60).padStart(2, '0');
+      return `${h}:${mm}:${ss}`;
+    },
+
     drawMenu(b) {
-      const U = G.UI, t = G.UITheme, p = this.party;
-      G.rect(b, 'rgba(5,6,26,0.55)', 0, 0, G.W, G.H);
-      // party
-      const n = p.ids.length, rowH = 30, ph = 12 + n * rowH;
-      U.window(b, 4, 4, 168, ph);
+      const U = G.UI, t = G.UITheme, p = this.party, m = this.menu;
+      G.rect(b, 'rgba(5,6,26,0.6)', 0, 0, G.W, G.H);
+      if (m.view === 'items') return this.drawItemsMenu(b);
+      if (m.view === 'status') return this.drawStatus(b);
+      const picking = m.view === 'pick';
+
+      // party (cartões)
+      const n = p.ids.length, rowH = 37;
+      U.window(b, 4, 4, 170, 12 + n * rowH);
       p.ids.forEach((id, i) => {
         const c = G.Characters[id], y = 10 + i * rowH, act = i === p.index;
-        U.window(b, 10, y, 24, 24, { bands: 3 });
-        G.drawChar(b, id, 22, y + 20, { facing: 'down', frame: act ? Math.floor(this.time * 4) % 2 : 0 });
-        U.text(b, c.name, 40, y + 2, { color: act ? t.highlight : t.text });
-        if (act) G.Font.draw(b, '★', 40 + G.Font.measure(c.name) + 4, y + 2, { color: t.highlight, outline: t.outline });
-        U.text(b, c.role || '', 40, y + 13, { color: t.muted });
-        U.text(b, c.abilityName, 166, y + 2, { align: 'right' });
-        if (i < 4) U.text(b, G.Input.label('slot' + (i + 1)), 166, y + 13, { align: 'right', color: t.muted });
+        if (picking && i === m.member) G.rect(b, 'rgba(255,216,107,0.16)', 8, y - 2, 162, rowH - 2);
+        if (picking && i === m.pick) G.rect(b, 'rgba(143,227,155,0.25)', 8, y - 2, 162, rowH - 2);
+        if (picking && i === m.member) U.cursor(b, 9, y + 10, this.time);
+        U.window(b, 18, y, 30, 30, { bands: 3 });
+        G.drawChar(b, id, 33, y + 25, { facing: 'down', frame: act ? Math.floor(this.time * 4) % 2 : 0 });
+        U.text(b, c.name, 54, y + 2, { color: act ? t.highlight : t.text });
+        if (act) G.Font.draw(b, '★', 54 + G.Font.measure(c.name) + 4, y + 2, { color: t.highlight, outline: t.outline });
+        U.text(b, c.role || '', 54, y + 12, { color: t.muted });
+        U.text(b, c.abilityName, 54, y + 22, { color: t.good });
+        if (i < 4) U.text(b, G.Input.label('slot' + (i + 1)), 166, y + 2, { align: 'right', color: t.muted });
+        if (i < n - 1) G.rect(b, t.borderShade, 14, y + rowH - 3, 154, 1);
       });
-      // vida
-      const vy = 8 + ph;
-      U.window(b, 4, vy, 168, 20);
-      U.text(b, 'Vida', 12, vy + 6, { color: t.muted });
-      for (let i = 0; i < Math.ceil(p.maxHp / 2); i++) {
-        const v = p.hp - i * 2;
-        G.drawHeart(b, 40 + (i % 14) * 8, vy + 6, v >= 2 ? 2 : v === 1 ? 1 : 0);
-      }
+
       // comandos
       const items = this.menuItems(), mh = 10 + items.length * 12;
-      U.window(b, 176, 4, 76, mh);
+      U.window(b, 178, 4, 74, mh);
       items.forEach((it, i) => {
-        const sel = i === this.menuSel;
-        if (sel) U.cursor(b, 181, 10 + i * 12, this.time);
-        U.text(b, it.label, 192, 10 + i * 12, { color: sel ? t.highlight : t.text });
+        const sel = i === m.sel;
+        if (sel && !picking) U.cursor(b, 183, 10 + i * 12, this.time);
+        U.text(b, it.label, 194, 10 + i * 12, { color: sel ? t.highlight : t.text });
       });
-      // dinheiro
-      U.window(b, 176, 8 + mh, 76, 20);
-      G.drawItemIcon(b, G.Items.moeda, 182, 13 + mh);
-      U.text(b, String(this.coins), 246, 14 + mh, { align: 'right', color: t.highlight });
-      // itens
-      const iy = vy + 24, ih = G.H - iy - 4;
-      U.window(b, 4, iy, 248, ih);
-      U.text(b, 'Itens', 12, iy + 6, { color: t.muted });
-      const ids = Object.keys(this.inv).filter((k) => this.inv[k] > 0 && G.Items[k]);
-      if (!ids.length) U.text(b, '(nenhum ainda)', 46, iy + 6, { color: t.muted });
-      ids.forEach((k, i) => {
-        const col = i % 2, row = Math.floor(i / 2), x = 46 + col * 102, y = iy + 5 + row * 12;
-        if (y > G.H - 16) return;
-        G.drawItemIcon(b, G.Items[k], x, y - 1);
-        U.text(b, G.Items[k].name + (this.inv[k] > 1 ? ' ×' + this.inv[k] : ''), x + 13, y + 1);
+
+      // tempo, dinheiro, chaves
+      const iy = 8 + mh, ih = 152 - iy;
+      U.window(b, 178, iy, 74, ih);
+      U.text(b, 'Tempo', 185, iy + 6, { color: t.muted });
+      U.text(b, this.fmtTime(this.playTime), 246, iy + 17, { align: 'right' });
+      G.drawItemIcon(b, G.Items.moeda, 184, iy + 28);
+      U.text(b, String(this.coins), 246, iy + 29, { align: 'right', color: t.highlight });
+      const keys = this.invList().filter((k) => G.Items[k].kind === 'chave').reduce((a, k) => a + this.inv[k], 0);
+      if (ih > 50) { G.drawItemIcon(b, G.Items.chave, 184, iy + 41); U.text(b, '×' + keys, 246, iy + 42, { align: 'right' }); }
+
+      // barra de baixo: local e vida (ou dica)
+      U.window(b, 4, 158, 248, 30);
+      if (picking) {
+        const tip = m.after === 'status' ? 'Escolha quem ver.' : m.pick == null ? 'Escolha quem trocar de lugar.' : 'Agora escolha com quem trocar.';
+        U.text(b, tip, 12, 164, { color: t.highlight });
+        U.text(b, G.Input.label('attack') + ': ok   Esc: voltar', 12, 175, { color: t.muted });
+      } else {
+        U.text(b, this.room.name, 12, 164);
+        U.text(b, 'Vida', 12, 175, { color: t.muted });
+        for (let i = 0; i < Math.ceil(p.maxHp / 2); i++) {
+          const v = p.hp - i * 2;
+          G.drawHeart(b, 40 + (i % 20) * 8, 175, v >= 2 ? 2 : v === 1 ? 1 : 0);
+        }
+      }
+    },
+
+    drawItemsMenu(b) {
+      const U = G.UI, t = G.UITheme, m = this.menu, list = this.invList();
+      U.window(b, 4, 4, 248, 18);
+      U.text(b, 'ITENS', 12, 9, { color: t.highlight });
+      U.text(b, this.coins + ' moedas', 244, 9, { align: 'right', color: t.muted });
+      U.window(b, 4, 24, 248, 118);
+      if (!list.length) U.text(b, 'A bolsa está vazia.', G.W / 2, 76, { align: 'center', color: t.muted });
+      list.forEach((k, i) => {
+        const col = i % 2, row = Math.floor(i / 2), x = 16 + col * 122, y = 32 + row * 13;
+        if (y > 130) return;
+        const sel = i === m.item;
+        if (sel) U.cursor(b, x - 6, y + 1, this.time);
+        G.drawItemIcon(b, G.Items[k], x + 4, y);
+        U.text(b, G.Items[k].name, x + 17, y + 1, { color: sel ? t.highlight : t.text });
+        U.text(b, '×' + this.inv[k], x + 104, y + 1, { align: 'right', color: t.muted });
       });
-      U.text(b, this.room.name, 246, iy + ih - 14, { align: 'right', color: t.muted });
+      U.window(b, 4, 144, 248, 44);
+      const it = list.length ? G.Items[list[m.item]] : null;
+      const desc = it ? it.description || G.ITEM_KINDS[it.kind] : 'Itens de baús e inimigos aparecem aqui.';
+      G.Font.wrap(desc.replace(/"amount"/g, String(it ? it.amount : '')), 228).slice(0, 3).forEach((l, i) => U.text(b, l, 12, 151 + i * 11));
+    },
+
+    drawStatus(b) {
+      const U = G.UI, t = G.UITheme, m = this.menu, p = this.party;
+      const id = p.ids[m.member], c = G.Characters[id], ab = G.Abilities[c.ability] || {};
+      U.window(b, 4, 4, 248, 184);
+      U.window(b, 12, 12, 52, 52, { bands: 4 });
+      G.drawChar(b, id, 38, 52, { facing: 'down', frame: Math.floor(this.time * 3) % 2, scale: 2 });
+      U.text(b, c.name, 72, 16, { color: t.highlight, scale: 2 });
+      U.text(b, c.role || '', 72, 36, { color: t.muted });
+      U.text(b, (m.member + 1) + '/' + p.ids.length + '  ' + G.Input.label('left') + G.Input.label('right'), 244, 16, { align: 'right', color: t.muted });
+      const row = (label, val, y, col) => { U.text(b, label, 72, y, { color: t.muted }); U.text(b, val, 150, y, { color: col || t.text }); };
+      row('Velocidade', String(c.speed || G.Physics.walkSpeed), 48);
+      row('Força', String(c.damage || 1), 58, t.danger);
+      G.rect(b, t.borderShade, 12, 72, 232, 1);
+      U.text(b, 'Habilidade', 14, 78, { color: t.muted });
+      U.text(b, c.abilityName + '  (' + G.Input.label('ability') + ')', 80, 78, { color: t.good });
+      G.Font.wrap(ab.description || '', 226).slice(0, 3).forEach((l, i) => U.text(b, l, 14, 90 + i * 11));
+      G.rect(b, t.borderShade, 12, 126, 232, 1);
+      U.text(b, 'Traços', 14, 132, { color: t.muted });
+      const traits = c.traits || [];
+      if (!traits.length) U.text(b, 'nenhum', 80, 132);
+      traits.slice(0, 4).forEach((tr, i) => {
+        U.text(b, tr, 80, 132 + i * 11, { color: t.highlight });
+        U.text(b, String(G.Traits[tr] || '').slice(0, 26), 130, 132 + i * 11, { color: t.text });
+      });
     },
 
     drawControls(b) {

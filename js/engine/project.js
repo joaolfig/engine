@@ -96,6 +96,16 @@
         assetRef(data.tileArt[ch].sprite, `tileArt["${ch}"]`, 'image');
       }
 
+      // Ambientação (hora do dia, clima...)
+      const checkAmb = (amb, where) => {
+        if (!amb) return;
+        for (const k in amb) if (!(k in G.AMB_DEFAULTS)) w.push(`${where}: "${k}" não existe. Opções: ${Object.keys(G.AMB_DEFAULTS).join(', ')}.`);
+        if (amb.time && !G.AMB_TIMES[amb.time]) w.push(`${where}: time "${amb.time}" não existe. Opções: ${Object.keys(G.AMB_TIMES).join(', ')}.`);
+        if (amb.weather && !G.AMB_WEATHER[amb.weather]) w.push(`${where}: weather "${amb.weather}" não existe. Opções: ${Object.keys(G.AMB_WEATHER).join(', ')}.`);
+      };
+      checkAmb(data.settings.ambience, 'settings.ambience');
+      for (const k in data.rooms) checkAmb(data.rooms[k].ambience, `Sala ${k} ambience`);
+
       // Personagens
       G.Characters = {};
       for (const id in data.characters || {}) {
@@ -122,7 +132,7 @@
         return false;
       });
       if (!data.party.length) throw new Error('A party está vazia: coloque ao menos um personagem em "party".');
-      if (data.party.length > 4) w.push('A party tem mais de 4 membros; só 1-4 têm tecla de atalho.');
+      if (data.party.length > 4) { w.push('A party pode ter no máximo 4 membros; usando os 4 primeiros.'); data.party.length = 4; }
 
       // Inimigos -> caracteres de mapa
       G.Spawns = Object.assign({}, G.BaseSpawns);

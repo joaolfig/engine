@@ -38,7 +38,8 @@
   "party": [
     "tano",
     "lira",
-    "pip"
+    "pip",
+    "lumi"
   ],
   "characters": {
     "tano": {
@@ -106,6 +107,23 @@
         "hair": "#2a6a9c",
         "dark": "#1f4f78",
         "weapon": "#a8e6ff"
+      }
+    },
+    "lumi": {
+      "name": "Lumi",
+      "role": "A Guia",
+      "speed": 60,
+      "damage": 1,
+      "ability": "lanterna",
+      "traits": [],
+      "look": {
+        "style": "acro",
+        "body": "#e8c040",
+        "bodyD": "#a8801a",
+        "trim": "#fff4c0",
+        "skin": "#f1c08e",
+        "hair": "#f4f4fc",
+        "dark": "#4a3a6a"
       }
     }
   },
@@ -199,13 +217,13 @@
         "#....:..T......#",
         "#.,..:.....,..T#",
         "#....h.......$.#",
-        "################"
+        "#######..#######"
       ],
       "signs": [
         "Bem-vindos! {attack} ataca e lê placas. {ability} usa a habilidade de quem está na frente. {start} pausa e abre os controles.",
         [
-          "Troque de personagem com {prev}/{next}, {slot1}/{slot2}/{slot3}, ou segure {wheel} e escolha na roda.",
-          "Tano quebra rochas e empurra blocos. Lira pula buracos. Pip nada e solta bolhas."
+          "Troque de personagem com {prev}/{next}, {slot1} a {slot4}, ou segure {wheel} e escolha na roda.",
+          "Tano quebra rochas e empurra blocos. Lira pula buracos. Pip nada e solta bolhas. Lumi acende a lanterna em lugares escuros."
         ]
       ],
       "chests": [
@@ -213,7 +231,11 @@
           "item": "chave",
           "text": "Você encontrou uma Chave Pequena! Ela abre uma porta trancada."
         }
-      ]
+      ],
+      "ambience": {
+        "time": "dia",
+        "weather": "folhas"
+      }
     },
     "1,0": {
       "name": "Abismo",
@@ -232,7 +254,12 @@
       ],
       "signs": [
         "Um abismo! Só a Lira consegue pular por cima ({ability}). Olhe para o buraco antes de pular."
-      ]
+      ],
+      "ambience": {
+        "time": "tarde",
+        "weather": "poeira",
+        "rays": true
+      }
     },
     "2,0": {
       "name": "Lago Fundo",
@@ -256,26 +283,33 @@
         {
           "item": "vida"
         }
-      ]
+      ],
+      "ambience": {
+        "time": "amanhecer",
+        "weather": "petalas"
+      }
     },
     "2,1": {
       "name": "Salão dos Blocos",
       "map": [
-        "#######..#######",
-        "#......%%......#",
-        "#..............#",
-        "#..B.....o.....#",
-        "|..............#",
-        "|....B.........#",
-        "|.........o....#",
-        "#..............#",
-        "#..s........s..#",
-        "#.....S........#",
+        "#######==#######",
+        "#==!===%%===!==#",
+        "#==============#",
+        "#==B=====o=====#",
+        "|==============#",
+        "|====B=========#",
+        "|=========o====#",
+        "#==============#",
+        "#!=s========s=!#",
+        "#=====S========#",
         "################"
       ],
       "signs": [
         "Só o Tano é forte o bastante para empurrar blocos. Coloque um bloco em cada placa para abrir o portão a oeste."
-      ]
+      ],
+      "ambience": {
+        "time": "caverna"
+      }
     },
     "1,1": {
       "name": "Santuário do Cristal",
@@ -287,12 +321,45 @@
         "#......###......",
         "#......#*#......",
         "#......#&#......",
-        "#...T......T...#",
+        "#...T.!...!T...#",
         "#...c......c...#",
         "#......r.......#",
         "################"
       ],
-      "signs": []
+      "signs": [],
+      "ambience": {
+        "time": "noite",
+        "weather": "vagalumes"
+      }
+    },
+    "0,1": {
+      "name": "Vila da Estação",
+      "map": [
+        "{{{{{{{--{{{{{{{",
+        "[]][[[[--[[[]][[",
+        "-(--;-----u--)(-",
+        "++>+++++\"\"++++++",
+        "++++++++\"\"+++>++",
+        "-(--?-^-----?-(-",
+        "<<<<-..,,..-<<<<",
+        "{{{-...T..$.-{{{",
+        "[]]-..,....,-]][",
+        "-@-----------@--",
+        "<<<<<<<<<<<<<<<<"
+      ],
+      "signs": [],
+      "chests": [
+        {
+          "item": "moeda",
+          "amount": 10,
+          "text": "Alguém esqueceu 10 moedas aqui dentro!"
+        }
+      ],
+      "ambience": {
+        "time": "noite",
+        "weather": "chuva",
+        "clouds": false
+      }
     }
   },
   "npcs": {
@@ -312,6 +379,25 @@
         "Ah, viajantes! Faz tempo que ninguém passa pela clareira.",
         "Dizem que o Cristal está no santuário, a sudeste. Mas a porta dele vive trancada...",
         "Procure um baú aqui perto. Quem sabe tem uma chave lá dentro?"
+      ]
+    },
+    "moradora": {
+      "name": "Dona Cida",
+      "char": "u",
+      "ai": "parado",
+      "look": {
+        "style": "urbano",
+        "body": "#d86a3a",
+        "bodyD": "#9a4422",
+        "trim": "#3a6ad8",
+        "skin": "#c88a5a",
+        "hair": "#3a2418",
+        "dark": "#2a3a68"
+      },
+      "dialogue": [
+        "Chuva de novo... Essa vila nunca seca.",
+        "Vocês vieram da floresta? Dizem que tem um santuário lá pra sudeste que brilha à noite.",
+        "Ah, e se acharem moedas, a máquina de refrigerante aceita!"
       ]
     }
   },

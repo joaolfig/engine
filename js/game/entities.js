@@ -88,6 +88,19 @@
       const list = (room && room.def && room.def.chests) || [];
       this.def = list[n] || { item: 'coracao' };
       this.opened = false;
+      // Baú secreto: só aparece quando todos os inimigos da sala são derrotados
+      this.hidden = !!(this.def.secret && room && room.def);
+      if (this.hidden) this.solid = false;
+    }
+    update(dt, g) {
+      if (!this.hidden || g.room.entities.some((e) => e.enemy && !e.dead)) return;
+      if (G.overlap(this, g.party)) return; // espera a party sair de cima
+      this.hidden = false; this.solid = true;
+      G.Sfx.play('secret');
+      g.shake(0.1);
+      g.burst(this.x, this.y - 4, '#ffffff', 14, 55);
+      g.burst(this.x, this.y - 4, '#ffd86b', 10, 35);
+      g.toast('Um baú apareceu!');
     }
     interact(g) {
       if (this.opened) { g.openDialog('O baú está vazio.'); return; }
@@ -97,6 +110,7 @@
       g.giveItem(this.def.item, this.def.amount || 1, { chest: true, text: this.def.text });
     }
     draw(b) {
+      if (this.hidden) return;
       const x = Math.round(this.x - 8), y = Math.round(this.y - 8);
       R(b, 'rgba(0,0,0,0.3)', x + 1, y + 13, 14, 3);
       R(b, '#3a1e08', x + 1, y + 3, 14, 12);

@@ -110,7 +110,8 @@
         {
           "needs": "bombas",
           "dialogue": [
-            "Cuidado com isso! As rochas rachadas ao sul nunca abriram pra ninguém."
+            "Cuidado com isso! As rochas rachadas ao sul nunca abriram pra ninguém.",
+            "No lago, dizem que um tesouro aparece pra quem derrota todos os monstros."
           ]
         },
         {
@@ -303,7 +304,8 @@
       "signs": [],
       "chests": [
         {
-          "item": "nadadeiras"
+          "item": "nadadeiras",
+          "secret": true
         }
       ],
       "ambience": {

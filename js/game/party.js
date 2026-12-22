@@ -379,7 +379,7 @@
       if (t && t.locked) { this.game.tryUnlock(f.x, f.y, t); return true; }
       const fp = this.frontPoint(10);
       for (const e of room.entities) {
-        if (e.interact && G.dist(e, fp) < 12) { e.interact(this.game); return true; }
+        if (e.interact && !e.hidden && G.dist(e, fp) < 12) { e.interact(this.game); return true; }
       }
       return false;
     }

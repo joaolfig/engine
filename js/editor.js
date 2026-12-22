@@ -372,7 +372,13 @@
       qty.onchange = () => { snapshot(); c.amount = Math.max(1, +qty.value || 1); if (c.amount === 1) delete c.amount; changed(); };
       txt.onfocus = () => snapshot();
       txt.oninput = () => { if (txt.value) c.text = txt.value; else delete c.text; changed(); };
-      row.append(sel, qty, txt);
+      const sec = document.createElement('label');
+      sec.className = 'hint'; sec.style.cssText = 'display:block;width:100%;margin:2px 0 8px';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = !!c.secret; cb.style.width = 'auto';
+      cb.onchange = () => { snapshot(); if (cb.checked) c.secret = true; else delete c.secret; changed(); };
+      sec.append(cb, ' secreto: só aparece ao derrotar todos os inimigos');
+      row.append(sel, qty, txt, sec);
       box.appendChild(row);
     }
     r.chests.length = n;

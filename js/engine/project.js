@@ -187,6 +187,7 @@
         });
         if (chests > (r.chests || []).length) w.push(`${where}: tem ${chests} baús "$" mas só ${(r.chests || []).length} em "chests" (os outros dão um coração).`);
         (r.chests || []).forEach((c, i) => itemRef(c.item, `${where}, baú ${i + 1}`));
+        if ((r.chests || []).some((c) => c.secret) && !map.some((row) => [...row].some((ch) => G.Spawns[ch] && G.Spawns[ch].enemy))) w.push(`${where}: tem baú secreto mas nenhum inimigo, então ele aparece logo de cara.`);
         assetRef(r.music, `${where} music`, 'audio');
         if (signs > (r.signs || []).length) w.push(`${where}: tem ${signs} placas "S" mas só ${(r.signs || []).length} textos em "signs".`);
       }

@@ -224,6 +224,9 @@ Veja um jogo pronto assim em `jogar.html?projeto=exemplos/aventura.json`. Ordem:
 texto próprio pra quando o baú abrir. A ordem dos baús é a mesma das placas: de cima pra baixo,
 da esquerda pra direita. O baú continua aberto se a party sair e voltar.
 
+**Baú secreto:** marque **secreto** no baú (ou `"secret": true` no JSON). Ele fica invisível e só aparece
+quando todos os inimigos da sala são derrotados. Depois disso continua lá, mesmo se a party sair e voltar.
+
 **Drops de inimigos:** cada inimigo tem uma lista `drops`. A engine sorteia **um** item da lista,
 e o que sobra das chances é "não cai nada":
 

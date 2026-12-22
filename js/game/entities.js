@@ -335,18 +335,42 @@
       this.dir = { x: 0, y: 0 }; this.facing = 'down'; this.aim = 0; this.thinkT = Math.random(); this.hurtT = 0; this.kb = { x: 0, y: 0 };
       this.t = Math.random() * 10;
       this.mover = { avoidPits: true };
+      // Arremessado (golpe, escudo, arrancada): passa por cima de buraco e água e pode cair lá dentro.
+      // Quem voa ("voa": true no inimigo) não cai.
+      this.knockMover = { swim: true };
     }
     update(dt, g) {
       this.t += dt;
+      if (this.fallT != null) { // caindo no buraco ou afundando na água
+        this.fallT -= dt;
+        if (this.fallT <= 0) this.dead = true;
+        return;
+      }
       if (this.stunT > 0) this.stunT -= dt;
       if (this.hurtT > 0) {
         this.hurtT -= dt;
-        G.moveEntity(this, this.kb.x * dt, this.kb.y * dt, g.room, this.mover);
+        G.moveEntity(this, this.kb.x * dt, this.kb.y * dt, g.room, this.def.voa ? this.mover : this.knockMover);
+        if (!this.def.voa) this.checkFall(g);
       } else if (!(this.stunT > 0)) (G.EnemyAI[this.def.ai] || G.EnemyAI.vagar)(this, dt, g);
       const p = g.party;
+      if (this.fallT != null) return;
       if (p.state !== 'fall' && p.z < 4 && !(this.stunT > 0) && G.overlap(this, p)) p.damage(this.def.damage, this);
     }
+    // Empurrado pra dentro de um buraco ou da água funda: cai e sai do jogo (conta como derrotado, sem drop).
+    checkFall(g) {
+      const t = g.room.tile(Math.floor(this.x / T), Math.floor(this.y / T));
+      if (!t || !(t.pit || (t.water && !this.def.swim))) return;
+      this.fallT = this.fallDur = 0.45;
+      this.fallInto = t.pit ? 'pit' : 'water';
+      this.hurtT = 0; this.stunT = 0;
+      this.x = Math.floor(this.x / T) * T + T / 2; this.y = Math.floor(this.y / T) * T + T / 2; // centraliza no buraco
+      if (t.pit) G.Sfx.play('fall');
+      else { G.Sfx.play('splash'); g.burst(this.x, this.y, '#d6f0ff', 10, 50); }
+      const special = g.countKill && g.countKill();
+      if (special) g.room.entities.push(new Pickup(this.x, this.y - (t.pit ? 12 : 0), special, 1, true));
+    }
     hit(dmg, src, g) {
+      if (this.fallT != null) return;
       if (this.hurtT > 0.1) return;
       this.hp -= dmg;
       this.hurtT = 0.25;
@@ -367,6 +391,21 @@
     }
     draw(b) {
       const L = this.def.look || {};
+      if (this.fallT != null) { // encolhe girando pra dentro do buraco, ou afunda
+        const k = Math.max(0, this.fallT / this.fallDur), x = Math.round(this.x), y = Math.round(this.y) + 4;
+        b.save();
+        if (this.fallInto === 'water') {
+          b.beginPath(); b.rect(x - 12, y - 24, 24, 20 + Math.round(-8 * (1 - k))); b.clip();
+          b.translate(0, Math.round((1 - k) * 10));
+        } else {
+          b.translate(x, y - 4); b.scale(k, k); b.translate(-x, -(y - 4));
+        }
+        this.facing = ['down', 'left', 'up', 'right'][Math.floor(this.t * 12) % 4];
+        (L.sprite && G.drawSprite(b, L, x, y, this.facing, 0)) || (G.EnemyStyles[L.style] || G.EnemyStyles.slime)(b, this, x, y, L);
+        b.restore();
+        if (this.fallInto === 'water') G.ripple(b, x, y, this.t);
+        return;
+      }
       const x = Math.round(this.x) + (this.stunT > 0 ? Math.floor(this.t * 20) % 2 : 0), y = Math.round(this.y) + 4;
       G.shadow(b, x, y, 12);
       if (this.hurtT > 0 && Math.floor(this.hurtT * 30) % 2) b.globalAlpha = 0.4;

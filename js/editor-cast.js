@@ -555,6 +555,9 @@
     };
     form.append(field('Comportamento', select(ENEMY_AI, e.ai || 'vagar', (v) => { e.ai = v; showAi(); commit(); })), extra);
     showAi();
+    const voa = el('input', { type: 'checkbox', checked: !!e.voa });
+    voa.onchange = () => { if (voa.checked) e.voa = true; else delete e.voa; commit(); };
+    form.append(el('label', { className: 'ccheck' }, [voa, el('span', { textContent: 'Voa: não cai em buraco nem na água quando é empurrado' })]));
     form.append(section('Números'));
     form.append(field('Vida', num(e, 'hp', 2, 1, 20), 'Quantos golpes de dano 1 ele aguenta.'));
     form.append(field('Velocidade', num(e, 'speed', 28, 0, 100)));

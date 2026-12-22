@@ -335,6 +335,10 @@ programador: ele cria no código, e ela aparece nessa lista.
 `damage` conta em meios corações (`1` = ½ coração). `settings.maxHp` também conta em
 meios corações (`6` = 3 corações).
 
+**Empurrar pra fora:** o golpe da espada, o escudo e a arrancada jogam o inimigo pra trás. Se ele
+for parar em cima de um buraco `_`, cai; na água funda `~`, afunda. Conta como derrotado (vale pro
+baú secreto), mas não deixa drop. Inimigos com `"voa": true` (no editor: **Voa**) não caem.
+
 ## Avisos
 
 Se algo estiver errado (linha com tamanho errado, habilidade que não existe, placa sem texto…),

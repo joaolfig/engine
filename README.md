@@ -224,6 +224,7 @@ Clique em **👥 Personagens e itens** (no topo). A janela tem 4 abas. Em todas:
 
 - **Vida**, **velocidade** e **dano**.
 - **Comportamento:** parado, anda à toa, **persegue** a party quando ela chega perto, ou **atira pedras**.
+- **Voa:** não cai em buraco nem na água quando é empurrado.
   Cada um tem os seus ajustes (distância que enxerga, velocidade da pedra...).
 - **O que ele deixa cair:** uma lista com chance em %. Ex.: coração 25%, moeda 40%.
   A janela mostra quantos % das vezes não cai nada.
@@ -348,6 +349,11 @@ No painel da direita, abra **Controles (padrão do jogo)**:
 **Baú de recompensa por lutar**
 1. Ponha inimigos na sala e um baú.
 2. Marque o baú como **secreto**. Ele aparece quando o último inimigo cai.
+
+**Inimigo que cai no buraco**
+- Ponha inimigos perto de um buraco ou de água funda. Um golpe ou o escudo empurra o inimigo, e ele cai.
+- É um jeito de vencer inimigos fortes sem tirar toda a vida deles.
+- Pra um inimigo não cair (um morcego, por exemplo), marque **Voa** na ficha dele.
 
 **Atalho de volta (mão única)**
 - Pinte uma fileira de **Barranco** `\`. A party pula para baixo, mas não sobe.

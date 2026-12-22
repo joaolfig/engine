@@ -1,8 +1,8 @@
 {
-  "format": "trio-projeto",
-  "id": "demo-projeto-trio",
+  "format": "engine-projeto",
+  "id": "demo-engine",
   "version": 1,
-  "title": "Projeto Trio",
+  "title": "Demo da Engine",
   "settings": {
     "maxHp": 6,
     "start": [

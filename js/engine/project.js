@@ -1,7 +1,8 @@
 // Formato de projeto (projeto.json): carrega, preenche padrões e valida.
 // Os avisos são escritos pensando no game designer: dizem ONDE está o problema.
 (function () {
-  const FORMAT = 'trio-projeto';
+  const FORMAT = 'engine-projeto';
+  const OLD_FORMATS = ['trio-projeto']; // nome antigo da engine: arquivos salvos antes continuam abrindo
   const VERSION = 1;
 
   const CHAR_DEFAULTS = {
@@ -23,7 +24,7 @@
       const w = [];
       if (!raw || typeof raw !== 'object') throw new Error('O arquivo não é um projeto válido.');
       if (!raw.rooms || !Object.keys(raw.rooms).length) throw new Error('O projeto não tem nenhuma sala ("rooms").');
-      if (raw.format && raw.format !== FORMAT) w.push(`Formato "${raw.format}" desconhecido (esperado "${FORMAT}").`);
+      if (raw.format && raw.format !== FORMAT && !OLD_FORMATS.includes(raw.format)) w.push(`Formato "${raw.format}" desconhecido (esperado "${FORMAT}").`);
       if ((raw.version || 1) > VERSION) w.push(`Projeto feito numa versão mais nova da engine (${raw.version}).`);
 
       const data = JSON.parse(JSON.stringify(raw)); // cópia: nunca altera o original

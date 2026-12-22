@@ -1,7 +1,7 @@
 // Editor de salas para o game designer. Trabalha direto no formato de projeto (.json), salvo no computador do usuário.
 (function () {
   const T = G.TILE, COLS = G.COLS, ROWS = G.ROWS;
-  const AUTOSAVE = 'trio-editor-autosave', PLAYTEST = 'trio-playtest';
+  const AUTOSAVE = 'engine-editor-autosave', PLAYTEST = 'engine-playtest';
   const SCALE = 3;
   const $ = (s) => document.querySelector(s);
 
@@ -13,7 +13,7 @@
 
   // ---------- projeto ----------
   function normalize(p) {
-    p.format = p.format || G.Project.FORMAT;
+    p.format = G.Project.FORMAT; // arquivos antigos ('trio-projeto') passam pro formato novo ao salvar
     p.version = p.version || G.Project.VERSION;
     p.settings = Object.assign({ maxHp: 6, start: [0, 0], allowRemap: true }, p.settings);
     p.id = p.id || 'jogo-' + Date.now().toString(36);
@@ -542,13 +542,13 @@
   // Chrome/Edge: File System Access API (abre e salva no MESMO arquivo, lembra o último).
   // Outros navegadores: abrir = upload, salvar = download.
   const FS = 'showOpenFilePicker' in window;
-  const TYPES = [{ description: 'Jogo do Projeto Trio', accept: { 'application/json': ['.json'] } }];
+  const TYPES = [{ description: 'Jogo da Engine', accept: { 'application/json': ['.json'] } }];
 
   const idb = {
     db: null,
     open() {
       return (this.db = this.db || new Promise((res, rej) => {
-        const r = indexedDB.open('trio-editor', 1);
+        const r = indexedDB.open('engine-editor', 1);
         r.onupgradeneeded = () => r.result.createObjectStore('kv');
         r.onsuccess = () => res(r.result);
         r.onerror = () => rej(r.error);
@@ -573,7 +573,7 @@
 
   function showFile() {
     $('#fileName').textContent = (dirty ? '● ' : '') + (fileName || 'sem arquivo');
-    document.title = (dirty ? '● ' : '') + (fileName || 'Editor') + ' — Projeto Trio';
+    document.title = (dirty ? '● ' : '') + (fileName || 'Editor') + ' — Engine';
   }
 
   async function openFile() {
@@ -648,7 +648,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(project.title)}</title>
 <style>html,body{margin:0;height:100%;background:#0d0b14;overflow:hidden}body{display:flex;align-items:center;justify-content:center}canvas{display:block;image-rendering:pixelated}</style>
 </head><body><canvas id="game"></canvas>
-<script>window.TRIO_EMBEDDED=${data};<\/script>
+<script>window.ENGINE_EMBEDDED=${data};<\/script>
 ${codes.map((c) => '<script>\n' + safe(c) + '\n<\/script>').join('\n')}
 </body></html>
 `;
@@ -682,7 +682,7 @@ ${codes.map((c) => '<script>\n' + safe(c) + '\n<\/script>').join('\n')}
         if (best) r.map[best.y] = r.map[best.y].slice(0, best.x) + 'P' + r.map[best.y].slice(best.x + 1);
       }
     }
-    G.Store.set(PLAYTEST, p).then(() => window.open('jogar.html?playtest=1', 'trio-playtest'));
+    G.Store.set(PLAYTEST, p).then(() => window.open('jogar.html?playtest=1', 'engine-playtest'));
   }
 
   async function loadDemo() {

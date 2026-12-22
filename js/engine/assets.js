@@ -96,7 +96,7 @@
     db: null,
     open() {
       return (this.db = this.db || new Promise((res, rej) => {
-        const r = indexedDB.open('trio-store', 1);
+        const r = indexedDB.open('engine-store', 1);
         r.onupgradeneeded = () => r.result.createObjectStore('kv');
         r.onsuccess = () => res(r.result);
         r.onerror = () => rej(r.error);

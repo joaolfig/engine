@@ -1,7 +1,7 @@
 // Loop principal, estados do jogo, câmera de salas, HUD e textos.
 (function () {
   const T = G.TILE;
-  const PLAYTEST_KEY = 'trio-playtest';
+  const PLAYTEST_KEY = 'engine-playtest';
 
   const game = (G.game = {
     S: 3, time: 0, state: 'boot',
@@ -254,7 +254,7 @@
     },
 
     // ---------- controles (padrão do jogo + ajustes do jogador) ----------
-    controlsKey() { return 'trio-controles:' + this.project.id; },
+    controlsKey() { return 'engine-controles:' + this.project.id; },
     loadControls() {
       this.overrides = {};
       if (this.project.settings.allowRemap) {
@@ -643,7 +643,7 @@
       if (this.bootMsg) { U.text(b, this.bootMsg, G.W / 2, G.H / 2 - 3, { align: 'center' }); return; }
       const grad = [];
       for (let i = 0; i < 7; i++) grad.push(G.mixColor(t.logoTop, t.logoBottom, i / 6));
-      G.Font.draw(b, 'PROJETO TRIO', G.W / 2, 26, { scale: 2, color: grad, outline: t.outline, align: 'center' });
+      G.Font.draw(b, 'ENGINE', G.W / 2, 26, { scale: 2, color: grad, outline: t.outline, align: 'center' });
       U.text(b, 'engine de aventura em grupo', G.W / 2, 48, { align: 'center', color: t.muted });
       U.window(b, 16, 66, G.W - 32, 66);
       U.text(b, 'Clique aqui para abrir o jogo (.json)', G.W / 2, 76, { align: 'center', color: t.highlight });
@@ -698,7 +698,8 @@
     game.initCanvas();
     game.bootMsg = null;
     askForFile();
-    if (window.TRIO_EMBEDDED) return game.start(window.TRIO_EMBEDDED);
+    const emb = window.ENGINE_EMBEDDED || window.TRIO_EMBEDDED; // TRIO_: jogos exportados antes da troca de nome
+    if (emb) return game.start(emb);
     const params = new URLSearchParams(location.search);
     if (params.has('playtest')) {
       let raw = await G.Store.get(PLAYTEST_KEY);

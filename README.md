@@ -1,4 +1,4 @@
-# Projeto Trio — engine de aventura top-down com party
+# Engine — aventura top-down com party
 
 Engine em HTML5 Canvas + JavaScript puro, no estilo de aventuras top-down: salas do tamanho de
 uma tela, transição deslizante entre elas, puzzles de bloco e uma **party trocável**, em que
@@ -21,7 +21,7 @@ no computador de quem está criando: o editor abre e salva direto nele, sem envi
 
 1. Crie um repositório e envie esta pasta.
 2. Vá em *Settings → Pages → Deploy from branch → `main` / root*.
-3. O site fica em `https://<usuario>.github.io/<repo>/`.
+3. O site fica em `https://<usuario>.github.io/<repo>/` (este: https://joaolfig.github.io/engine/).
 
 Depois disso, todo mundo usa pelo navegador. Os jogos continuam nos computadores de cada um.
 
@@ -56,7 +56,7 @@ Cinco salas que ensinam a mecânica da party:
 ## Arquitetura (para o programador)
 
 ```
-js/engine/   genérico, não sabe nada do "Projeto Trio"
+js/engine/   genérico, não sabe nada do jogo
   core.js      constantes (tile 16px, sala 16x11), utilitários
   input.js     ações (up/attack/ability/next...) a partir de teclado e gamepad
   audio.js     efeitos sintetizados via WebAudio
@@ -135,11 +135,11 @@ sem aceleração; rolagem de tela de 4 px/quadro, linear. O designer ajusta em `
 
 ### Controles em camadas
 `G.Input.DEFAULTS` (engine) → `projeto.controls` (game designer) → ajustes do jogador
-(`localStorage["trio-controles:<id do projeto>"]`, só as ações que ele mudou).
+(`localStorage["engine-controles:<id do projeto>"]`, só as ações que ele mudou).
 `settings.allowRemap: false` trava os controles no padrão do designer.
 
 ### Formato do projeto
-O arquivo tem `format: "trio-projeto"` e `version: 1`. Se você mudar o formato de um jeito
+O arquivo tem `format: "engine-projeto"` (arquivos antigos com `"trio-projeto"` continuam abrindo) e `version: 1`. Se você mudar o formato de um jeito
 incompatível, suba `G.Project.VERSION` e converta os projetos antigos em `G.Project.load`. Assim os
 arquivos antigos do designer continuam abrindo. Cada mapa é uma lista de 11 strings de 16 caracteres,
 então dá pra comparar versões no git.

@@ -101,6 +101,7 @@
       // Troca de personagem
       if (this.attackT <= 0 && !this.knock) {
         const n = this.ids.length;
+        if (I.pressed('wheel') && n > 1) { this.game.openWheel(); return; }
         if (I.pressed('next')) this.switchTo((this.index + 1) % n);
         else if (I.pressed('prev')) this.switchTo((this.index - 1 + n) % n);
         for (let i = 0; i < n; i++) if (I.pressed('slot' + (i + 1))) this.switchTo(i);
@@ -248,6 +249,7 @@
         this.game.openDialog(room.signText[f.x + ',' + f.y] || '...');
         return true;
       }
+      if (t && t.locked) { this.game.tryUnlock(f.x, f.y, t); return true; }
       const fp = this.frontPoint(10);
       for (const e of room.entities) {
         if (e.interact && G.dist(e, fp) < 12) { e.interact(this.game); return true; }

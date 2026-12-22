@@ -1,0 +1,50 @@
+/* Identidade visual JRPG do site e do editor: janelas azuis com borda clara chanfrada,
+   igual à interface do jogo (js/engine/ui.js). Os títulos são desenhados com a fonte
+   pixel da engine (js/site-pixel.js). */
+:root {
+  --bg: #070a24; --panel: #121a5c; --line: #8a94c8; --text: #ffffff; --mut: #a8b4e8;
+  --acc: #ffd86b; --bad: #ff7a8a; --good: #8fe39b;
+  --win: linear-gradient(180deg, #3a56c8 0%, #26389a 35%, #16206a 70%, #0e1550 100%);
+  --win-border: #f4f4fc; --outline: #05061a;
+}
+html, body { background: var(--bg); color: var(--text); }
+body { background: radial-gradient(ellipse at 50% -10%, #2a2f7a 0%, #0b0f36 45%, var(--bg) 80%) fixed; }
+
+/* janela JRPG */
+.win, a.card, .how, aside, header, #welcome .box, details[open] {
+  background: var(--win);
+  border: 2px solid var(--win-border);
+  box-shadow: 0 0 0 2px var(--outline), inset 0 0 0 1px var(--line), 0 6px 18px rgba(0, 0, 0, .45);
+  border-radius: 5px;
+}
+header { border-radius: 0 0 5px 5px; }
+aside { border-radius: 5px; margin: 6px; }
+details[open] { padding: 6px 8px; margin: 10px 0 0; }
+details[open] > summary { color: var(--acc); }
+
+input, textarea, select {
+  background: #0a0f3e; color: var(--text); border: 1px solid var(--line); border-radius: 3px;
+  box-shadow: inset 1px 1px 0 var(--outline);
+}
+button {
+  background: linear-gradient(180deg, #4a66d8, #1a2478); color: var(--text);
+  border: 1px solid var(--win-border); border-radius: 3px; box-shadow: 0 0 0 1px var(--outline);
+  text-shadow: 1px 1px 0 var(--outline);
+}
+button:hover { border-color: var(--acc); color: var(--acc); }
+button.primary { background: linear-gradient(180deg, #ffe89a, #e0a020); color: #2a1800; border-color: #fff6c8; text-shadow: none; font-weight: 700; }
+button:disabled { opacity: .45; }
+a { color: var(--acc); }
+code, kbd { color: var(--acc); }
+
+/* cursor ▶ ao passar o mouse, como num menu de JRPG */
+a.card { position: relative; }
+a.card:hover::before { content: "▶"; position: absolute; left: -22px; top: 50%; transform: translateY(-50%); color: var(--acc); text-shadow: 2px 2px 0 var(--outline); animation: jrpg-bob .5s steps(2) infinite; }
+@keyframes jrpg-bob { 50% { margin-left: 3px; } }
+
+canvas.pixel { image-rendering: pixelated; display: inline-block; vertical-align: middle; }
+::selection { background: var(--acc); color: #1a1000; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #3a56c8; border: 2px solid var(--outline); border-radius: 3px; }
+::-webkit-scrollbar-track { background: #070a24; }
+aside { height: calc(100% - 12px); }

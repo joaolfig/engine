@@ -75,10 +75,12 @@
 
   // Desenha um personagem. o = { facing, frame, z (altura do pulo), swim, scale }
   G.drawChar = function (b, id, x, y, o) {
-    o = o || {};
     const c = G.Characters[id];
-    if (!c) return;
-    const L = c.look;
+    if (c) G.drawLook(b, c.look, x, y, o);
+  };
+  G.drawLook = function (b, L, x, y, o) {
+    o = o || {};
+    if (!L) return;
     x = Math.round(x);
     y = Math.round(y - (o.z || 0));
     b.save();
@@ -89,7 +91,9 @@
       b.beginPath(); b.rect(x - 12, y - 26, 24, 20); b.clip();
       y += 3;
     }
-    (G.Styles[L.style] || G.Styles.knight)(b, L, x, y, o.facing || 'down', o.frame || 0);
+    if (!(L.sprite && G.drawSprite(b, L, x, y, o.facing || 'down', o.frame || 0))) {
+      (G.Styles[L.style] || G.Styles.knight)(b, L, x, y, o.facing || 'down', o.frame || 0);
+    }
     b.restore();
   };
 

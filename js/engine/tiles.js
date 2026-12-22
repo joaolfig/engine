@@ -143,6 +143,14 @@
     R(b, '#5a3a1c', x + 4, y + 6, 6, 1);
   }
 
+  function door(b, x, y) {
+    R(b, P.rockD, x, y, T, T);
+    R(b, '#3a1e08', x + 2, y + 1, 12, 15);
+    R(b, '#9a5a22', x + 3, y + 2, 10, 14);
+    R(b, '#7a4416', x + 5, y + 2, 1, 14); R(b, '#7a4416', x + 10, y + 2, 1, 14);
+    R(b, '#ffd86b', x + 6, y + 7, 4, 4); R(b, '#3a1e08', x + 7, y + 8, 2, 2); R(b, '#3a1e08', x + 7, y + 10, 2, 1);
+  }
+
   function filled(b, x, y) {
     R(b, P.stoneD, x, y, T, T);
     R(b, '#8f7f6e', x + 1, y + 1, 14, 14);
@@ -165,5 +173,6 @@
     '|': { name: 'Portão', gate: true, draw: gate },
     'S': { name: 'Placa (texto)', solid: true, sign: true, draw: sign },
     'f': { name: 'Buraco tapado', draw: filled },
+    '&': { name: 'Porta trancada (chave)', solid: true, locked: true, unlocksTo: '.', draw: door },
   };
 })();

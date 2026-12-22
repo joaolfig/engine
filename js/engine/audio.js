@@ -18,6 +18,9 @@
     bubble: [[300, 900, 0.1, 'sine', 0.08]],
     fill: [[200, 60, 0.3, 'triangle', 0.12]],
     error: [[180, 150, 0.12, 'square', 0.05]],
+    cursor: [[1200, 1200, 0.025, 'square', 0.03]],
+    item: [[523, 523, 0.1, 'square', 0.05], [659, 659, 0.1, 'square', 0.05, 0.1], [784, 784, 0.1, 'square', 0.05, 0.2], [1046, 1046, 0.35, 'square', 0.05, 0.3]],
+    unlock: [[300, 300, 0.06, 'square', 0.06], [450, 450, 0.12, 'square', 0.06, 0.07]],
     talk: [[880, 880, 0.03, 'square', 0.02]],
     open: [
       [392, 392, 0.12, 'square', 0.05], [523, 523, 0.12, 'square', 0.05, 0.12],
@@ -36,12 +39,25 @@
   G.Sfx = {
     ac: null,
     on: true,
+    overrides: {},
+    context() {
+      try { if (!this.ac) this.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+      if (this.ac.state === 'suspended') this.ac.resume();
+      return this.ac;
+    },
     play(name) {
-      if (!this.on || !SOUNDS[name]) return;
-      try {
-        if (!this.ac) this.ac = new (window.AudioContext || window.webkitAudioContext)();
-      } catch (e) { return; }
-      const ac = this.ac, now = ac.currentTime;
+      if (!this.on) return;
+      const ac = this.context();
+      if (!ac) return;
+      if (this.overrides[name]) { // som enviado pelo game designer
+        const src = ac.createBufferSource(), g = ac.createGain();
+        src.buffer = this.overrides[name]; g.gain.value = 0.8;
+        src.connect(g).connect(ac.destination);
+        src.start();
+        return;
+      }
+      if (!SOUNDS[name]) return;
+      const now = ac.currentTime;
       for (const [f0, f1, d, type, vol, delay = 0] of SOUNDS[name]) {
         const o = ac.createOscillator(), g = ac.createGain();
         const t = now + delay;
@@ -56,4 +72,5 @@
       }
     },
   };
+  G.SOUND_EVENTS = Object.keys(SOUNDS);
 })();

@@ -27,6 +27,17 @@
     .pal canvas { width: 32px; height: 32px; image-rendering: pixelated; flex: none; }
     .pal code { color: var(--acc); margin-left: auto; }
     section { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .hint { color: var(--mut); font-size: 12px; margin: 6px 0; }
+    h3 { font-size: 12px; color: var(--acc); margin: 12px 0 4px; }
+    .alist { display: grid; gap: 4px; margin-top: 6px; }
+    .aitem { display: flex; gap: 6px; align-items: center; background: #262238; border-radius: 6px; padding: 4px 6px; font-size: 12px; }
+    .aitem img { width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; background: #14111d; }
+    .aitem .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .aitem small { color: var(--mut); }
+    .map2 { display: grid; grid-template-columns: auto 1fr; gap: 4px 6px; align-items: center; font-size: 12px; }
+    .map2 select, .map2 input { padding: 2px 4px; min-width: 0; }
+    .chest { display: grid; grid-template-columns: 1fr 52px; gap: 4px; margin-bottom: 6px; }
+    .chest input.txt { grid-column: 1 / 3; }
     #view { image-rendering: pixelated; cursor: crosshair; border: 1px solid var(--line); max-width: 100%; }
     #hover { color: var(--mut); font-size: 12px; min-height: 18px; }
     .help { color: var(--mut); font-size: 12px; max-width: 864px; }
@@ -61,17 +72,21 @@
     #controls select { padding: 0 2px; font-size: 11px; width: 54px; }
     #controls .opt { display: flex; align-items: center; gap: 6px; color: var(--mut); font-size: 12px; margin-top: 6px; }
     #welcome { position: fixed; inset: 0; background: rgba(10,8,16,.82); display: flex; align-items: center; justify-content: center; z-index: 10; }
-    #welcome .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 26px 30px; width: 420px; }
+    #welcome .box { border-radius: 5px; padding: 26px 30px; width: 420px; }
     #welcome h3 { margin: 0 0 4px; color: var(--acc); font-size: 20px; }
     #welcome p { color: var(--mut); margin: 0 0 16px; font-size: 13px; }
     #welcome button { display: block; width: 100%; text-align: left; margin-top: 8px; padding: 10px 12px; }
     #welcome small { display: block; color: var(--mut); }
     #welcome[hidden] { display: none; }
+    header h1 { line-height: 0; }
+    h2 { line-height: 0; margin: 16px 0 8px; }
+    main { gap: 0; }
   </style>
+  <link rel="stylesheet" href="css/jrpg.css">
 </head>
 <body>
   <header>
-    <h1><a href="index.html" style="color:inherit;text-decoration:none">✎ Editor</a></h1>
+    <h1><a href="index.html" style="color:inherit;text-decoration:none" data-pixel="2" data-grad="logo">Editor</a></h1>
     <input id="title" placeholder="Título do jogo" style="width:180px">
     <button id="btnNew">Novo</button>
     <button id="btnOpen">Abrir…</button>
@@ -88,16 +103,16 @@
   </header>
   <div id="welcome" hidden>
     <div class="box">
-      <h3>Editor do Projeto Trio</h3>
+      <h3 data-pixel="3" data-grad="logo" style="line-height:0;margin-bottom:14px">Editor do Projeto Trio</h3>
       <p>O jogo fica salvo num arquivo <b>.json</b> no seu computador. Nada é enviado pra internet.</p>
       <div id="welcomeBtns"></div>
     </div>
   </div>
   <main>
     <aside class="left">
-      <h2>Terreno</h2>
+      <h2 data-pixel="2">Terreno</h2>
       <div class="pal" id="palTiles"></div>
-      <h2>Objetos e inimigos</h2>
+      <h2 data-pixel="2">Objetos e inimigos</h2>
       <div class="pal" id="palSpawns"></div>
     </aside>
     <section>
@@ -111,7 +126,7 @@
       </div>
     </section>
     <aside class="right">
-      <h2>Mapa do mundo</h2>
+      <h2 data-pixel="2">Mapa do mundo</h2>
       <div id="world"></div>
       <h2>Sala <span id="roomKey"></span></h2>
       <label>Nome</label>
@@ -120,16 +135,34 @@
         <button id="btnStart">★ Sala inicial</button>
         <button id="btnDelRoom">Excluir sala</button>
       </div>
-      <label>Textos das placas (na ordem: de cima pra baixo, da esquerda pra direita)</label>
+      <label>Textos das placas (na ordem: de cima pra baixo, da esquerda pra direita). Uma linha só com <code>---</code> separa páginas.</label>
       <div id="signs"></div>
-      <h2>Avisos do projeto</h2>
+      <label>Baús <code>$</code> desta sala (na mesma ordem)</label>
+      <div id="chests"></div>
+      <label>Música desta sala</label>
+      <select id="roomMusic" style="width:100%"></select>
+      <details id="assetBox">
+        <summary>Assets: imagens, sons e música</summary>
+        <p class="hint">Os arquivos ficam <b>dentro</b> do .json do jogo (nada vai pra internet). Imagens: PNG. Sons: WAV/MP3/OGG. Prefira arquivos pequenos: música em OGG/MP3 curto em loop.</p>
+        <div class="row"><button id="btnAddAsset">+ Adicionar arquivos…</button><input type="file" id="assetFile" multiple accept="image/png,image/gif,image/webp,audio/*" hidden></div>
+        <div id="assets"></div>
+        <h3>Sprites</h3>
+        <p class="hint">Folha de sprites: 4 linhas (baixo, cima, esquerda, direita) × quadros de caminhada. Tamanho do quadro: 16×16 por padrão.</p>
+        <div id="spriteMap"></div>
+        <h3>Arte dos tiles</h3>
+        <p class="hint">Escolha um tileset e a coluna/linha (em tiles de 16 px) do desenho.</p>
+        <div id="tileArtMap"></div>
+        <h3>Sons e música</h3>
+        <div id="soundMap"></div>
+      </details>
+      <h2 data-pixel="2">Avisos do projeto</h2>
       <ul id="warnings"></ul>
       <details id="ctlBox">
         <summary>Controles (padrão do jogo)</summary>
         <div id="controls"></div>
       </details>
       <details>
-        <summary>Personagens, inimigos e party (JSON)</summary>
+        <summary>Personagens, NPCs, inimigos, itens e party (JSON)</summary>
         <textarea id="adv" spellcheck="false"></textarea>
         <div class="row"><button id="btnApply">Aplicar</button><span id="advMsg" style="color:var(--mut)"></span></div>
       </details>
@@ -141,8 +174,11 @@
   </main>
 
   <script src="js/engine/core.js"></script>
+  <script src="js/engine/font.js"></script>
+  <script src="js/engine/ui.js"></script>
   <script src="js/engine/input.js"></script>
   <script src="js/engine/audio.js"></script>
+  <script src="js/engine/assets.js"></script>
   <script src="js/engine/tiles.js"></script>
   <script src="js/engine/physics.js"></script>
   <script src="js/engine/world.js"></script>
@@ -152,5 +188,6 @@
   <script src="js/game/entities.js"></script>
   <script src="js/engine/project.js"></script>
   <script src="js/editor.js"></script>
+  <script src="js/site-pixel.js"></script>
 </body>
 </html>

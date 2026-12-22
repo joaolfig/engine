@@ -52,28 +52,87 @@
     }
   }
 
-  // ---------------- Coração ----------------
-  class Heart {
-    constructor(x, y, dropped) {
-      this.x = x; this.y = y; this.w = 10; this.h = 10; this.t = 0;
+  // ---------------- Item no chão (coração, moeda, drop de inimigo...) ----------------
+  class Pickup {
+    constructor(x, y, itemId, amount, dropped) {
+      this.x = x; this.y = y; this.w = 10; this.h = 10; this.t = Math.random() * 3;
+      this.itemId = itemId; this.amount = amount || 1;
       this.life = dropped ? 8 : Infinity;
       this.transient = !!dropped;
     }
+    get item() { return G.Items[this.itemId]; }
     update(dt, g) {
       this.t += dt; this.life -= dt;
       if (this.life <= 0) { this.dead = true; return; }
-      const p = g.party;
-      if (p.state !== 'fall' && p.hp < p.maxHp && G.overlap(this, p)) {
-        p.hp = Math.min(p.maxHp, p.hp + 2);
-        this.dead = true;
-        G.Sfx.play('heart');
-        g.burst(this.x, this.y - 6, '#ff5d73', 6, 30);
-      }
+      const p = g.party, it = this.item;
+      if (!it || p.state === 'fall' || !G.overlap(this, p)) return;
+      if (it.kind === 'cura' && p.hp >= p.maxHp) return; // vida cheia: deixa no chão
+      g.giveItem(this.itemId, this.amount, { quiet: it.kind === 'cura' || it.kind === 'moeda' });
+      this.dead = true;
+      g.burst(this.x, this.y - 6, it.color || '#ffd86b', 6, 30);
     }
     draw(b) {
       if (this.life < 2 && Math.floor(this.t * 10) % 2) return;
-      G.shadow(b, this.x, this.y + 4, 6);
-      G.drawHeart(b, this.x - 3, this.y - 6 + Math.round(Math.sin(this.t * 4)), 2);
+      G.shadow(b, this.x, this.y + 4, 7);
+      G.drawItemIcon(b, this.item, this.x - 5, this.y - 9 + Math.round(Math.sin(this.t * 4)));
+    }
+  }
+
+  // ---------------- Baú (conteúdo definido pelo game designer em rooms[].chests) ----------------
+  class Chest {
+    constructor(x, y, room, n) {
+      this.x = x; this.y = y; this.w = 16; this.h = 16; this.solid = true;
+      const list = (room && room.def && room.def.chests) || [];
+      this.def = list[n] || { item: 'coracao' };
+      this.opened = false;
+    }
+    interact(g) {
+      if (this.opened) { g.openDialog('O baú está vazio.'); return; }
+      this.opened = true;
+      G.Sfx.play('open');
+      g.burst(this.x, this.y - 6, '#ffd86b', 10, 40);
+      g.giveItem(this.def.item, this.def.amount || 1, { chest: true, text: this.def.text });
+    }
+    draw(b) {
+      const x = Math.round(this.x - 8), y = Math.round(this.y - 8);
+      R(b, 'rgba(0,0,0,0.3)', x + 1, y + 13, 14, 3);
+      R(b, '#3a1e08', x + 1, y + 3, 14, 12);
+      R(b, '#9a5a22', x + 2, y + 8, 12, 6);
+      R(b, '#e8b048', x + 2, y + 8, 12, 1);
+      if (this.opened) {
+        R(b, '#1a0e04', x + 2, y + 5, 12, 3);
+        R(b, '#3a1e08', x + 1, y, 14, 4); R(b, '#c07a30', x + 2, y + 1, 12, 2);
+      } else {
+        R(b, '#c07a30', x + 2, y + 4, 12, 4); R(b, '#e8b048', x + 2, y + 4, 12, 1);
+        R(b, '#ffd86b', x + 7, y + 6, 2, 3); R(b, '#5a3a08', x + 7, y + 8, 2, 1);
+      }
+      R(b, '#ffd86b', x + 1, y + 8, 1, 6); R(b, '#ffd86b', x + 14, y + 8, 1, 6);
+    }
+  }
+
+  // ---------------- NPC (definido pelo game designer em "npcs") ----------------
+  class NPC {
+    constructor(x, y, def) {
+      this.def = def;
+      this.x = x; this.y = y; this.w = 12; this.h = 10; this.solid = true;
+      this.facing = def.facing || 'down'; this.speed = def.speed || 18;
+      this.dir = { x: 0, y: 0 }; this.thinkT = Math.random() * 2; this.t = 0;
+      this.mover = { avoidPits: true };
+    }
+    update(dt, g) {
+      this.t += dt;
+      if (this.def.ai === 'vagar' && g.state === 'play') G.EnemyAI.vagar(this, dt, g);
+    }
+    interact(g) {
+      const p = g.party, dx = p.x - this.x, dy = p.y - this.y;
+      this.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
+      this.dir = { x: 0, y: 0 };
+      g.openDialog(this.def.dialogue || ['...'], this.def.name);
+    }
+    draw(b) {
+      const moving = this.dir.x || this.dir.y;
+      G.shadow(b, this.x, this.y + 3, 10);
+      G.drawLook(b, this.def.look, this.x, this.y + 3, { facing: this.facing, frame: moving ? Math.floor(this.t * 6) % 2 : 0 });
     }
   }
 
@@ -267,7 +326,8 @@
         G.Sfx.play('kill');
         g.burst(this.x, this.y - 4, '#ffffff', 10, 60);
         g.burst(this.x, this.y - 4, (this.def.look && this.def.look.body) || '#8e4fc4', 8, 40);
-        if (Math.random() < (this.def.dropChance ?? 0.35)) g.room.entities.push(new Heart(this.x, this.y, true));
+        const drop = G.rollDrop(this.def.drops);
+        if (drop) g.room.entities.push(new Pickup(this.x, this.y, drop.item, drop.amount, true));
       }
     }
     draw(b) {
@@ -275,19 +335,48 @@
       const x = Math.round(this.x), y = Math.round(this.y) + 4;
       G.shadow(b, x, y, 12);
       if (this.hurtT > 0 && Math.floor(this.hurtT * 30) % 2) b.globalAlpha = 0.4;
-      (G.EnemyStyles[L.style] || G.EnemyStyles.slime)(b, this, x, y, L);
+      const moving = this.dir.x || this.dir.y;
+      if (!(L.sprite && G.drawSprite(b, L, x, y, this.facing || 'down', moving ? Math.floor(this.t * 6) % 2 : 0))) {
+        (G.EnemyStyles[L.style] || G.EnemyStyles.slime)(b, this, x, y, L);
+      }
       b.globalAlpha = 1;
     }
   }
+
+  // ---------------- Itens ----------------
+  // Tipos (comportamento) que a engine sabe aplicar. O designer cria itens escolhendo um tipo.
+  G.ITEM_KINDS = {
+    cura: 'Recupera "amount" meios corações',
+    vida: 'Aumenta a vida máxima em "amount" meios corações (e cura)',
+    chave: 'Vai pro inventário; abre uma porta trancada "&"',
+    moeda: 'Dinheiro: soma no contador do HUD',
+    colecionavel: 'Vai pro inventário (aparece no menu de pausa)',
+  };
+  G.ITEM_DEFAULTS = {
+    coracao: { name: 'Coração', kind: 'cura', amount: 2, icon: 'coracao' },
+    vida: { name: 'Recipiente de Coração', kind: 'vida', amount: 2, icon: 'vida' },
+    chave: { name: 'Chave Pequena', kind: 'chave', icon: 'chave' },
+    moeda: { name: 'Moeda', kind: 'moeda', icon: 'moeda' },
+  };
+  G.Items = JSON.parse(JSON.stringify(G.ITEM_DEFAULTS));
 
   // Caracteres de mapa fixos da engine. Inimigos são adicionados a partir do projeto (G.Project).
   G.BaseSpawns = {
     P: { floor: '.', name: 'Início da party' },
     B: { floor: '.', name: 'Bloco empurrável', create: (x, y) => new Block(x, y), resetOnEnter: true },
-    h: { floor: '.', name: 'Coração', create: (x, y) => new Heart(x, y, false) },
+    h: { floor: '.', name: 'Coração', create: (x, y) => new Pickup(x, y, 'coracao', 1, false) },
+    $: { floor: '.', name: 'Baú', create: (x, y, room, n) => new Chest(x, y, room, n) },
     '*': { floor: '.', name: 'Cristal (vitória)', create: (x, y) => new Crystal(x, y) },
   };
   G.Spawns = Object.assign({}, G.BaseSpawns);
 
-  Object.assign(G, { Block, Heart, Crystal, Bubble, Rock, Enemy });
+  // Sorteia UM drop da lista [{ item, amount, chance }] (chances somam; o resto é "nada").
+  G.rollDrop = function (drops) {
+    if (!drops || !drops.length) return null;
+    let r = Math.random();
+    for (const d of drops) { if ((r -= d.chance ?? 0) < 0) return d; }
+    return null;
+  };
+
+  Object.assign(G, { Block, Pickup, Chest, NPC, Crystal, Bubble, Rock, Enemy });
 })();

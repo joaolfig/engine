@@ -94,8 +94,38 @@ G.Abilities.gancho = {
 // Novo trait passivo: G.Traits.x = 'descrição', e trate-o em Party.moverFor() / Room.blocked()
 // Novo tile: G.Tiles['^'] = { name: 'Espinhos', draw(b,x,y,tx,ty,room,t){...}, hurts: true }
 // Nova IA de inimigo: G.EnemyAI.atirador = (e, dt, game) => { ... }
-// Sprites desenhados à mão: crie um G.Styles.meuSprite que use ctx.drawImage(...)
+// Sprites desenhados à mão: o designer importa PNG no editor (look.sprite) — veja abaixo
 ```
+
+### Como incluir novos assets na engine
+
+Existem dois caminhos:
+
+**1. Pelo editor (sem programar), para arte e sons de um jogo:** o painel *Assets* embute
+PNG e áudio no `.json` (`project.assets`) e liga cada um a um personagem, tile, efeito ou música.
+Isso fica só naquele jogo.
+
+**2. No código da engine, para coisas que todos os jogos podem usar:** cada tipo tem um
+registro, e o designer escolhe pelo nome.
+
+| Quero adicionar | Onde | Exemplo |
+|---|---|---|
+| Visual de personagem desenhado em código | `G.Styles` em `js/game/characters.js` | `G.Styles.mago = (b, L, x, y, facing, frame) => {...}` |
+| Visual de inimigo | `G.EnemyStyles` em `js/game/entities.js` | `G.EnemyStyles.morcego = (b, e, x, y, L) => {...}` |
+| Ícone de item | `G.ItemIcons` em `js/engine/ui.js` | `G.ItemIcons.espada = (b, x, y, cor) => {...}` (área de 10×10) |
+| Item padrão | `G.ITEM_DEFAULTS` em `js/game/entities.js` | `{ name, kind, amount, icon }` |
+| Tipo de item (comportamento) | `G.ITEM_KINDS` + `game.giveItem()` em `js/main.js` | ex.: `bomba` |
+| Tile | `G.Tiles` em `js/engine/tiles.js` | `G.Tiles['^'] = { name, solid, draw }` |
+| Efeito sonoro sintetizado | `SOUNDS` em `js/engine/audio.js` | `[freqIni, freqFim, duração, onda, volume, atraso]` |
+| Letra da fonte pixel | `GLYPHS` em `js/engine/font.js` | uma string de `#` e `.` por linha, 7 linhas |
+| Arquivo PNG/áudio fixo da engine | `assets/` + `G.Assets` | carregue com `new Image()` e desenhe com `G.drawSprite` |
+
+O editor e a aba *Referência* leem esses registros, então um item novo aparece sozinho nos menus.
+
+A interface usa `js/engine/font.js` (fonte bitmap com acentos), `js/engine/ui.js` (janelas,
+cursor, ícones e o tema `G.UITheme`, vindo de `settings.ui`) e `js/engine/assets.js` (imagens,
+sons, música em loop e `G.Store`, um armazenamento em IndexedDB pro rascunho e o teste do editor,
+porque com música o projeto passa do limite de 5 MB do localStorage).
 
 ### Física calibrada em Link's Awakening
 `G.PHYSICS_DEFAULTS` (em `core.js`) vem do [LADX-Disassembly](https://github.com/zladx/LADX-Disassembly),

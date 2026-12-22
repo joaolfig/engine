@@ -5,20 +5,41 @@
   "title": "Projeto Trio",
   "settings": {
     "maxHp": 6,
-    "start": [0, 0],
-    "allowRemap": true
+    "start": [
+      0,
+      0
+    ],
+    "allowRemap": true,
+    "subtitle": "uma aventura em grupo",
+    "ui": {}
   },
   "controls": {
     "keyboard": {
-      "attack": ["KeyJ", "KeyZ", "Space"],
-      "ability": ["KeyK", "KeyX"]
+      "attack": [
+        "KeyJ",
+        "KeyZ",
+        "Space"
+      ],
+      "ability": [
+        "KeyK",
+        "KeyX"
+      ]
     },
     "gamepad": {
-      "attack": [0],
-      "ability": [1, 2]
+      "attack": [
+        0
+      ],
+      "ability": [
+        1,
+        2
+      ]
     }
   },
-  "party": ["tano", "lira", "pip"],
+  "party": [
+    "tano",
+    "lira",
+    "pip"
+  ],
   "characters": {
     "tano": {
       "name": "Tano",
@@ -26,8 +47,19 @@
       "speed": 52,
       "damage": 2,
       "ability": "quebrar",
-      "traits": ["empurrar"],
-      "look": { "style": "knight", "body": "#b8483a", "bodyD": "#7e2c24", "trim": "#f2c94c", "skin": "#f1c08e", "hair": "#8d8fa6", "dark": "#3b2c2c", "weapon": "#e6edf3" }
+      "traits": [
+        "empurrar"
+      ],
+      "look": {
+        "style": "knight",
+        "body": "#b8483a",
+        "bodyD": "#7e2c24",
+        "trim": "#f2c94c",
+        "skin": "#f1c08e",
+        "hair": "#8d8fa6",
+        "dark": "#3b2c2c",
+        "weapon": "#e6edf3"
+      }
     },
     "lira": {
       "name": "Lira",
@@ -35,9 +67,20 @@
       "speed": 66,
       "damage": 1,
       "ability": "pular",
-      "params": { "airSpeed": 1.5 },
+      "params": {
+        "airSpeed": 1.5
+      },
       "traits": [],
-      "look": { "style": "acro", "body": "#3e9c5c", "bodyD": "#276b3d", "trim": "#f4ecd8", "skin": "#f3c69c", "hair": "#e2742b", "dark": "#3a2a20", "weapon": "#f6d365" }
+      "look": {
+        "style": "acro",
+        "body": "#3e9c5c",
+        "bodyD": "#276b3d",
+        "trim": "#f4ecd8",
+        "skin": "#f3c69c",
+        "hair": "#e2742b",
+        "dark": "#3a2a20",
+        "weapon": "#f6d365"
+      }
     },
     "pip": {
       "name": "Pip",
@@ -46,29 +89,100 @@
       "swimSpeed": 1.0,
       "damage": 1,
       "ability": "bolha",
-      "params": { "speed": 150, "range": 0.7, "damage": 1, "cooldown": 0.45 },
-      "traits": ["nadar"],
-      "look": { "style": "blob", "body": "#4aa6e0", "bodyD": "#2f78ad", "trim": "#dff4ff", "hair": "#2a6a9c", "dark": "#1f4f78", "weapon": "#a8e6ff" }
+      "params": {
+        "speed": 150,
+        "range": 0.7,
+        "damage": 1,
+        "cooldown": 0.45
+      },
+      "traits": [
+        "nadar"
+      ],
+      "look": {
+        "style": "blob",
+        "body": "#4aa6e0",
+        "bodyD": "#2f78ad",
+        "trim": "#dff4ff",
+        "hair": "#2a6a9c",
+        "dark": "#1f4f78",
+        "weapon": "#a8e6ff"
+      }
     }
   },
   "enemies": {
     "slime": {
       "name": "Gosma",
       "char": "s",
-      "hp": 2, "speed": 26, "damage": 1, "ai": "vagar",
-      "look": { "style": "slime", "body": "#8e4fc4", "dark": "#5b2a86" }
+      "hp": 2,
+      "speed": 26,
+      "damage": 1,
+      "ai": "vagar",
+      "look": {
+        "style": "slime",
+        "body": "#8e4fc4",
+        "dark": "#5b2a86"
+      },
+      "drops": [
+        {
+          "item": "coracao",
+          "chance": 0.25
+        },
+        {
+          "item": "moeda",
+          "chance": 0.4
+        }
+      ]
     },
     "octorok": {
       "name": "Polvo",
       "char": "r",
-      "hp": 2, "speed": 30, "damage": 1, "ai": "atirador", "shotSpeed": 110, "shootChance": 0.5,
-      "look": { "style": "octorok", "body": "#d0553a", "dark": "#7a2a1a" }
+      "hp": 2,
+      "speed": 30,
+      "damage": 1,
+      "ai": "atirador",
+      "shotSpeed": 110,
+      "shootChance": 0.5,
+      "look": {
+        "style": "octorok",
+        "body": "#d0553a",
+        "dark": "#7a2a1a"
+      },
+      "drops": [
+        {
+          "item": "moeda",
+          "amount": 2,
+          "chance": 0.6
+        }
+      ]
     },
     "besouro": {
       "name": "Besouro",
       "char": "c",
-      "hp": 3, "speed": 28, "chaseSpeed": 42, "range": 80, "damage": 1, "ai": "perseguir",
-      "look": { "style": "besouro", "body": "#9b3226", "dark": "#4a1a16" }
+      "hp": 3,
+      "speed": 28,
+      "chaseSpeed": 42,
+      "range": 80,
+      "damage": 1,
+      "ai": "perseguir",
+      "look": {
+        "style": "besouro",
+        "body": "#9b3226",
+        "dark": "#4a1a16"
+      },
+      "drops": [
+        {
+          "item": "coracao",
+          "chance": 0.3
+        },
+        {
+          "item": "gema",
+          "chance": 0.2
+        },
+        {
+          "item": "moeda",
+          "chance": 0.3
+        }
+      ]
     }
   },
   "rooms": {
@@ -78,18 +192,27 @@
         "################",
         "#..,....T....,.#",
         "#.P.....T..S...#",
-        "#...,..........#",
+        "#...,.......v..#",
         "#..T.......,....",
         "#....::::::::::.",
         "#..S.:.....s....",
         "#....:..T......#",
         "#.,..:.....,..T#",
-        "#....h.........#",
+        "#....h.......$.#",
         "################"
       ],
       "signs": [
         "Bem-vindos! {attack} ataca e lê placas. {ability} usa a habilidade de quem está na frente. {start} pausa e abre os controles.",
-        "Troque de personagem com {prev}/{next} ou {slot1}/{slot2}/{slot3}.\nTano quebra rochas e empurra blocos. Lira pula buracos. Pip nada e solta bolhas."
+        [
+          "Troque de personagem com {prev}/{next}, {slot1}/{slot2}/{slot3}, ou segure {wheel} e escolha na roda.",
+          "Tano quebra rochas e empurra blocos. Lira pula buracos. Pip nada e solta bolhas."
+        ]
+      ],
+      "chests": [
+        {
+          "item": "chave",
+          "text": "Você encontrou uma Chave Pequena! Ela abre uma porta trancada."
+        }
       ]
     },
     "1,0": {
@@ -123,11 +246,16 @@
         "..~~~~~~~~~~~~.#",
         "#~~~~~~~~~~~~~~#",
         "#~~~~~~~~~~~~~~#",
-        "#~~~~~....~~~~~#",
+        "#~~~~~...$~~~~~#",
         "#######..#######"
       ],
       "signs": [
         "Água funda. Só o Pip sabe nadar. Do outro lado do lago tem uma passagem para o sul."
+      ],
+      "chests": [
+        {
+          "item": "vida"
+        }
       ]
     },
     "2,1": {
@@ -156,9 +284,9 @@
         "#..............#",
         "#.h..........h.#",
         "#...T......T...#",
-        "#...............",
-        "#.......*.......",
-        "#...............",
+        "#......###......",
+        "#......#*#......",
+        "#......#&#......",
         "#...T......T...#",
         "#...c......c...#",
         "#......r.......#",
@@ -166,5 +294,38 @@
       ],
       "signs": []
     }
-  }
+  },
+  "npcs": {
+    "sabio": {
+      "name": "Velho Sábio",
+      "char": "v",
+      "ai": "parado",
+      "look": {
+        "style": "knight",
+        "body": "#5a4a9a",
+        "bodyD": "#3a2e6a",
+        "trim": "#c9b8ff",
+        "hair": "#e8e8f0",
+        "weapon": "#8a6a3a"
+      },
+      "dialogue": [
+        "Ah, viajantes! Faz tempo que ninguém passa pela clareira.",
+        "Dizem que o Cristal está no santuário, a sudeste. Mas a porta dele vive trancada...",
+        "Procure um baú aqui perto. Quem sabe tem uma chave lá dentro?"
+      ]
+    }
+  },
+  "items": {
+    "gema": {
+      "name": "Gema Azul",
+      "kind": "moeda",
+      "amount": 5,
+      "icon": "gema",
+      "color": "#5fd7ff",
+      "description": "Vale 5 moedas."
+    }
+  },
+  "sounds": {},
+  "assets": {},
+  "tileArt": {}
 }

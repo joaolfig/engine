@@ -26,7 +26,10 @@
       for (let y = 0; y < ROWS; y++) r.map[y] = ((r.map[y] || '') + '#'.repeat(COLS)).slice(0, COLS);
       r.map.length = ROWS;
       r.signs = r.signs || [];
+      r.chests = r.chests || [];
     }
+    p.assets = p.assets || {}; p.sounds = p.sounds || {}; p.tileArt = p.tileArt || {};
+    p.items = p.items || {}; p.npcs = p.npcs || {};
     return p;
   }
 
@@ -39,6 +42,7 @@
     roomKey = project.rooms[s] ? s : Object.keys(project.rooms)[0];
     undoStack = []; redoStack = [];
     revalidate(); refreshAll();
+    reloadAssets();
     status('Projeto carregado: ' + source);
   }
 
@@ -53,7 +57,8 @@
   function changed() {
     dirty = true;
     showFile();
-    try { localStorage.setItem(AUTOSAVE, JSON.stringify({ name: fileName, data: project })); } catch (e) { /* cheio */ }
+    clearTimeout(changed.t);
+    changed.t = setTimeout(() => G.Store.set(AUTOSAVE, { name: fileName, data: JSON.parse(JSON.stringify(project)) }), 400);
     revalidate();
   }
 
@@ -299,12 +304,161 @@
     if (!n) box.innerHTML = '<div style="color:var(--mut);font-size:12px">Nenhuma placa "S" nesta sala.</div>';
     for (let i = 0; i < n; i++) {
       const ta = document.createElement('textarea');
-      ta.value = r.signs[i] || '';
+      const v = r.signs[i] || '';
+      ta.value = Array.isArray(v) ? v.join('\n---\n') : v;
       ta.placeholder = i < count ? `Placa ${i + 1}` : `(sobrando — não há placa ${i + 1} no mapa)`;
       ta.onfocus = () => snapshot();
-      ta.oninput = () => { r.signs[i] = ta.value; changed(); };
+      ta.oninput = () => {
+        const pages = ta.value.split(/\n-{3,}\n/);
+        r.signs[i] = pages.length > 1 ? pages : ta.value;
+        changed();
+      };
       box.appendChild(ta);
     }
+  }
+
+  // ---------- baús da sala ----------
+  function refreshChests() {
+    const r = room(), box = $('#chests');
+    const count = r.map.join('').split('').filter((c) => c === '$').length;
+    box.innerHTML = '';
+    const n = Math.max(count, r.chests.length);
+    if (!n) { box.innerHTML = '<div class="hint">Nenhum baú "$" nesta sala.</div>'; return; }
+    for (let i = 0; i < n; i++) {
+      const c = r.chests[i] || (r.chests[i] = { item: 'coracao' });
+      const row = document.createElement('div');
+      row.className = 'chest';
+      const sel = document.createElement('select');
+      for (const id in G.Items) sel.add(new Option(`${G.Items[id].name} (${id})`, id));
+      sel.value = c.item;
+      sel.title = i < count ? 'Baú ' + (i + 1) : 'sobrando: não há esse baú no mapa';
+      const qty = document.createElement('input');
+      qty.type = 'number'; qty.min = 1; qty.value = c.amount || 1; qty.title = 'quantidade';
+      const txt = document.createElement('input');
+      txt.className = 'txt'; txt.placeholder = `Baú ${i + 1}: texto ao abrir (opcional)`; txt.value = c.text || '';
+      sel.onchange = () => { snapshot(); c.item = sel.value; changed(); };
+      qty.onchange = () => { snapshot(); c.amount = Math.max(1, +qty.value || 1); if (c.amount === 1) delete c.amount; changed(); };
+      txt.onfocus = () => snapshot();
+      txt.oninput = () => { if (txt.value) c.text = txt.value; else delete c.text; changed(); };
+      row.append(sel, qty, txt);
+      box.appendChild(row);
+    }
+    r.chests.length = n;
+  }
+
+  // ---------- assets (imagens e sons embutidos no .json) ----------
+  function reloadAssets() { G.Assets.load(project).then(() => { for (const k in samples) delete samples[k]; }); }
+  const audioIds = () => Object.keys(project.assets).filter((id) => project.assets[id].data.startsWith('data:audio'));
+  const imageIds = () => Object.keys(project.assets).filter((id) => project.assets[id].data.startsWith('data:image'));
+  function assetSelect(ids, value, none, onchange) {
+    const sel = document.createElement('select');
+    sel.add(new Option(none, ''));
+    for (const id of ids) sel.add(new Option(id, id));
+    sel.value = value || '';
+    sel.onchange = () => { snapshot(); onchange(sel.value || null); changed(); reloadAssets(); };
+    return sel;
+  }
+  function buildAssets() {
+    // lista
+    const list = $('#assets');
+    list.innerHTML = '';
+    list.className = 'alist';
+    const ids = Object.keys(project.assets);
+    if (!ids.length) list.innerHTML = '<div class="hint">Nenhum asset ainda. A engine desenha e sintetiza tudo sozinha até você trocar.</div>';
+    for (const id of ids) {
+      const a = project.assets[id], img = a.data.startsWith('data:image');
+      const row = document.createElement('div');
+      row.className = 'aitem';
+      const kb = Math.round((a.data.length * 3) / 4 / 1024);
+      row.innerHTML = (img ? `<img src="${a.data}">` : '<span style="width:32px;text-align:center">♪</span>') +
+        `<span class="nm" title="${esc(id)}">${esc(id)}<br><small>${img ? 'imagem' : 'áudio'} · ${kb} KB</small></span>`;
+      if (!img) {
+        const play = document.createElement('button');
+        play.textContent = '▶';
+        play.onclick = () => { const s = G.Assets.sounds[id], ac = G.Sfx.context(); if (s && ac) { const n = ac.createBufferSource(); n.buffer = s; n.connect(ac.destination); n.start(); setTimeout(() => n.stop(), 4000); } };
+        row.appendChild(play);
+      }
+      const del = document.createElement('button');
+      del.textContent = '✕'; del.title = 'remover do projeto';
+      del.onclick = () => { if (!confirm(`Remover "${id}" do projeto?`)) return; snapshot(); delete project.assets[id]; changed(); refreshAll(); reloadAssets(); };
+      row.appendChild(del);
+      list.appendChild(row);
+    }
+    // sprites de personagens, NPCs e inimigos
+    const sm = $('#spriteMap');
+    sm.innerHTML = '';
+    sm.className = 'map2';
+    const groups = [['characters', 'Personagem'], ['npcs', 'NPC'], ['enemies', 'Inimigo']];
+    for (const [g, label] of groups) {
+      for (const id in project[g] || {}) {
+        const def = project[g][id];
+        def.look = def.look || {};
+        const lab = document.createElement('span');
+        lab.textContent = `${label}: ${def.name || id}`;
+        sm.append(lab, assetSelect(imageIds(), def.look.sprite, '(desenho da engine)', (v) => { if (v) def.look.sprite = v; else delete def.look.sprite; }));
+      }
+    }
+    // arte dos tiles
+    const tm = $('#tileArtMap');
+    tm.innerHTML = '';
+    tm.className = 'map2';
+    for (const ch in G.Tiles) {
+      const cur = project.tileArt[ch] || {};
+      const lab = document.createElement('span');
+      lab.innerHTML = `<code>${esc(ch)}</code> ${esc(G.Tiles[ch].name)}`;
+      const wrap = document.createElement('span');
+      wrap.style.display = 'flex'; wrap.style.gap = '4px';
+      const sel = assetSelect(imageIds(), cur.sprite, '(desenho da engine)', (v) => {
+        if (v) project.tileArt[ch] = Object.assign({ x: 0, y: 0 }, project.tileArt[ch], { sprite: v });
+        else delete project.tileArt[ch];
+      });
+      wrap.appendChild(sel);
+      if (cur.sprite) {
+        for (const ax of ['x', 'y']) {
+          const n = document.createElement('input');
+          n.type = 'number'; n.min = 0; n.value = cur[ax] || 0; n.style.width = '44px'; n.title = ax === 'x' ? 'coluna no tileset' : 'linha no tileset';
+          n.onchange = () => { snapshot(); project.tileArt[ch][ax] = Math.max(0, +n.value || 0); changed(); reloadAssets(); };
+          wrap.appendChild(n);
+        }
+      }
+      tm.append(lab, wrap);
+    }
+    // sons e música
+    const so = $('#soundMap');
+    so.innerHTML = '';
+    so.className = 'map2';
+    const addRow = (label, sel) => { const l = document.createElement('span'); l.textContent = label; so.append(l, sel); };
+    addRow('Música do título', assetSelect(audioIds(), project.settings.titleMusic, '(nenhuma)', (v) => { if (v) project.settings.titleMusic = v; else delete project.settings.titleMusic; }));
+    addRow('Música padrão das salas', assetSelect(audioIds(), project.settings.music, '(nenhuma)', (v) => { if (v) project.settings.music = v; else delete project.settings.music; }));
+    for (const ev of G.SOUND_EVENTS) {
+      addRow('Efeito: ' + (SOUND_NAMES[ev] || ev), assetSelect(audioIds(), project.sounds[ev], '(som da engine)', (v) => { if (v) project.sounds[ev] = v; else delete project.sounds[ev]; }));
+    }
+    // música da sala
+    const rm = $('#roomMusic');
+    rm.innerHTML = '';
+    rm.add(new Option('(música padrão)', ''));
+    for (const id of audioIds()) rm.add(new Option(id, id));
+    rm.value = room().music || '';
+  }
+  const SOUND_NAMES = {
+    swing: 'ataque', hit: 'acertar inimigo', hurt: 'levar dano', kill: 'derrotar inimigo', break: 'quebrar rocha', push: 'empurrar',
+    plate: 'placa de pressão', gate: 'portão abrindo', jump: 'pulo', land: 'aterrissar', swap: 'trocar personagem', heart: 'curar',
+    splash: 'água', fall: 'cair no buraco', pop: 'moeda / bolha estoura', bubble: 'soltar bolha', fill: 'tapar buraco', error: 'erro',
+    cursor: 'cursor do menu', item: 'pegar item', unlock: 'destrancar porta', talk: 'letra do diálogo', open: 'abrir baú', win: 'vitória', gameover: 'derrota',
+  };
+  async function addAssetFiles(files) {
+    let added = 0;
+    for (const f of files) {
+      if (!/^(image|audio)\//.test(f.type)) { alert(`"${f.name}" não é imagem nem áudio.`); continue; }
+      if (f.size > 4 * 1024 * 1024 && !confirm(`"${f.name}" tem ${(f.size / 1048576).toFixed(1)} MB. Arquivos grandes deixam o jogo pesado. Adicionar mesmo assim?`)) continue;
+      const data = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
+      let id = f.name.replace(/\.[^.]+$/, '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'asset';
+      while (project.assets[id]) id += '-2';
+      if (!added) snapshot();
+      project.assets[id] = { data };
+      added++;
+    }
+    if (added) { changed(); refreshAll(); reloadAssets(); status(added + ' asset(s) adicionado(s) ✓'); }
   }
 
   function refreshAll() {
@@ -313,6 +467,8 @@
     $('#roomName').value = room().name || '';
     buildWorld();
     refreshSigns();
+    refreshChests();
+    buildAssets();
     buildPalette();
     fillAdvanced();
     buildControls();
@@ -365,8 +521,8 @@
   }
 
   function fillAdvanced() {
-    const { settings, party, characters, enemies } = project;
-    $('#adv').value = JSON.stringify({ settings, party, characters, enemies }, null, 2);
+    const { settings, party, characters, npcs, enemies, items } = project;
+    $('#adv').value = JSON.stringify({ settings, party, characters, npcs, enemies, items }, null, 2);
     $('#advMsg').textContent = '';
   }
 
@@ -433,7 +589,7 @@
     const f = await h.getFile();
     setProject(JSON.parse(await f.text()), f.name, f.name, h);
     idb.set('lastFile', h);
-    localStorage.removeItem(AUTOSAVE);
+    G.Store.del(AUTOSAVE);
   }
 
   async function writeTo(handle, text) {
@@ -468,7 +624,7 @@
         download(text, fileName, 'application/json');
       }
       dirty = false;
-      localStorage.removeItem(AUTOSAVE);
+      G.Store.del(AUTOSAVE);
       showFile();
       status(FS ? 'Salvo ✓ ' + new Date().toLocaleTimeString() : 'Baixado em Downloads ✓');
     } catch (e) {
@@ -480,7 +636,7 @@
   async function exportGame() {
     let codes;
     try {
-      const srcs = [...document.scripts].map((s) => s.getAttribute('src')).filter((s) => s && !s.includes('editor'));
+      const srcs = [...document.scripts].map((s) => s.getAttribute('src')).filter((s) => s && !s.includes('editor') && !s.includes('site-pixel'));
       srcs.push('js/main.js');
       codes = await Promise.all(srcs.map((s) => fetch(s).then((r) => { if (!r.ok) throw new Error(s); return r.text(); })));
     } catch (e) {
@@ -526,8 +682,7 @@ ${codes.map((c) => '<script>\n' + safe(c) + '\n<\/script>').join('\n')}
         if (best) r.map[best.y] = r.map[best.y].slice(0, best.x) + 'P' + r.map[best.y].slice(best.x + 1);
       }
     }
-    localStorage.setItem(PLAYTEST, JSON.stringify(p));
-    window.open('jogar.html?playtest=1', 'trio-playtest');
+    G.Store.set(PLAYTEST, p).then(() => window.open('jogar.html?playtest=1', 'trio-playtest'));
   }
 
   async function loadDemo() {
@@ -552,7 +707,7 @@ ${codes.map((c) => '<script>\n' + safe(c) + '\n<\/script>').join('\n')}
     const f = e.target.files[0];
     if (!f) return;
     f.text().then((t) => {
-      try { setProject(JSON.parse(t), f.name, f.name); localStorage.removeItem(AUTOSAVE); }
+      try { setProject(JSON.parse(t), f.name, f.name); G.Store.del(AUTOSAVE); }
       catch (err) { alert('Não consegui ler o arquivo: ' + err.message); }
     });
     e.target.value = '';
@@ -581,6 +736,12 @@ ${codes.map((c) => '<script>\n' + safe(c) + '\n<\/script>').join('\n')}
       $('#advMsg').textContent = 'Aplicado ✓';
     } catch (err) { $('#advMsg').textContent = 'JSON inválido: ' + err.message; }
   };
+
+  $('#btnAddAsset').onclick = () => $('#assetFile').click();
+  $('#assetFile').onchange = (e) => { addAssetFiles([...e.target.files]); e.target.value = ''; };
+  $('#assetBox').addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); });
+  $('#assetBox').addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); addAssetFiles([...e.dataTransfer.files]); });
+  $('#roomMusic').onchange = (e) => { snapshot(); const r = room(); if (e.target.value) r.music = e.target.value; else delete r.music; changed(); };
 
   addEventListener('keydown', (e) => {
     if (ctlCapture) {
@@ -615,7 +776,8 @@ ${codes.map((c) => '<script>\n' + safe(c) + '\n<\/script>').join('\n')}
       box.appendChild(b);
     };
     let draft = null;
-    try { draft = JSON.parse(localStorage.getItem(AUTOSAVE)); } catch (e) { /* nada */ }
+    draft = await G.Store.get(AUTOSAVE);
+    if (!draft) { try { draft = JSON.parse(localStorage.getItem(AUTOSAVE)); } catch (e) { /* nada */ } }
     if (draft && draft.data) {
       add('↺ Continuar de onde parei', `alterações não salvas${draft.name ? ' de ' + esc(draft.name) : ''}`,
         () => { setProject(draft.data, 'rascunho recuperado', draft.name); dirty = true; showFile(); });

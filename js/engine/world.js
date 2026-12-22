@@ -21,12 +21,14 @@
 
       const map = def.map || [];
       let signIndex = 0;
+      const perChar = {};
       for (let y = 0; y < G.ROWS; y++) {
         const row = map[y] || '';
         for (let x = 0; x < G.COLS; x++) {
           let ch = row[x] === undefined ? '#' : row[x];
           if (G.Spawns[ch]) {
-            this.spawns.push({ ch, x, y });
+            perChar[ch] = (perChar[ch] || 0) + 1;
+            this.spawns.push({ ch, x, y, n: perChar[ch] - 1 });
             ch = G.Spawns[ch].floor || '.';
           } else if (!G.Tiles[ch]) {
             ch = '.';
@@ -69,7 +71,7 @@
       const make = (s) => {
         const sp = G.Spawns[s.ch];
         if (!sp.create) return;
-        const e = sp.create(s.x * T + T / 2, s.y * T + T / 2, this);
+        const e = sp.create(s.x * T + T / 2, s.y * T + T / 2, this, s.n);
         e.spawnRef = s;
         this.entities.push(e);
       };
@@ -111,7 +113,9 @@
     drawTiles(b, time) {
       for (let ty = 0; ty < G.ROWS; ty++) {
         for (let tx = 0; tx < G.COLS; tx++) {
-          G.Tiles[this.grid[ty * G.COLS + tx]].draw(b, tx * T, ty * T, tx, ty, this, time);
+          const ch = this.grid[ty * G.COLS + tx], art = G.TileArt[ch];
+          if (art) b.drawImage(art.img, art.sx, art.sy, T, T, tx * T, ty * T, T, T);
+          else G.Tiles[ch].draw(b, tx * T, ty * T, tx, ty, this, time);
         }
       }
     }

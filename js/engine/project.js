@@ -52,6 +52,49 @@
         if (!data.controls.keyboard[a].length) w.push(`Controles: a ação "${a}" ficou sem tecla no teclado.`);
       }
 
+      // Assets embutidos (imagens e sons em data: URL) — o jogo continua sendo um arquivo só.
+      data.assets = data.assets || {};
+      for (const id in data.assets) {
+        const a = data.assets[id];
+        if (!a || !/^data:(image|audio)\//.test(a.data || '')) { w.push(`Asset "${id}": "data" precisa ser uma imagem ou áudio embutido.`); delete data.assets[id]; }
+      }
+      const assetRef = (id, where, kind) => {
+        if (!id) return;
+        const a = data.assets[id];
+        if (!a) w.push(`${where}: asset "${id}" não existe em "assets".`);
+        else if (kind && !a.data.startsWith('data:' + kind)) w.push(`${where}: asset "${id}" não é ${kind === 'image' ? 'uma imagem' : 'um áudio'}.`);
+      };
+
+      // Tema visual da interface (janelas JRPG)
+      data.settings.ui = Object.assign({}, G.UI_DEFAULTS, data.settings.ui);
+      for (const k in data.settings.ui) {
+        if (!(k in G.UI_DEFAULTS)) w.push(`settings.ui: "${k}" não existe. Opções: ${Object.keys(G.UI_DEFAULTS).join(', ')}.`);
+        else if (!/^#[0-9a-f]{6}$/i.test(data.settings.ui[k])) { w.push(`settings.ui.${k}: use uma cor no formato "#rrggbb".`); data.settings.ui[k] = G.UI_DEFAULTS[k]; }
+      }
+      G.UITheme = data.settings.ui;
+
+      // Itens: os da engine + os criados pelo designer
+      G.Items = {};
+      const items = Object.assign({}, JSON.parse(JSON.stringify(G.ITEM_DEFAULTS)), data.items);
+      for (const id in items) {
+        const it = Object.assign({ name: id, kind: 'colecionavel', amount: 1, icon: 'estrela' }, items[id]);
+        it.id = id;
+        if (!G.ITEM_KINDS[it.kind]) { w.push(`Item "${id}": kind "${it.kind}" não existe. Opções: ${Object.keys(G.ITEM_KINDS).join(', ')}.`); it.kind = 'colecionavel'; }
+        if (!G.ItemIcons[it.icon]) w.push(`Item "${id}": icon "${it.icon}" não existe. Opções: ${Object.keys(G.ItemIcons).join(', ')}.`);
+        G.Items[id] = it;
+      }
+      const itemRef = (id, where) => { if (id && !G.Items[id]) w.push(`${where}: item "${id}" não existe. Itens: ${Object.keys(G.Items).join(', ')}.`); };
+
+      // Sons e música
+      data.sounds = data.sounds || {};
+      for (const ev in data.sounds) assetRef(data.sounds[ev], `sounds.${ev}`, 'audio');
+      assetRef(data.settings.titleMusic, 'settings.titleMusic', 'audio');
+      data.tileArt = data.tileArt || {};
+      for (const ch in data.tileArt) {
+        if (!G.Tiles[ch]) w.push(`tileArt: "${ch}" não é um tile.`);
+        assetRef(data.tileArt[ch].sprite, `tileArt["${ch}"]`, 'image');
+      }
+
       // Personagens
       G.Characters = {};
       for (const id in data.characters || {}) {
@@ -66,6 +109,7 @@
           if (!G.Traits[t]) w.push(`Personagem "${id}": trait "${t}" não existe. Opções: ${Object.keys(G.Traits).join(', ')}.`);
         }
         if (!G.Styles[c.look.style]) w.push(`Personagem "${id}": look.style "${c.look.style}" não existe. Opções: ${Object.keys(G.Styles).join(', ')}.`);
+        assetRef(c.look.sprite, `Personagem "${id}" look.sprite`, 'image');
         c.swim = c.traits.includes('nadar');
         c.canPush = c.traits.includes('empurrar');
         c.abilityName = c.abilityName || G.Abilities[c.ability].label;
@@ -87,9 +131,24 @@
         e.look = Object.assign({ style: 'slime' }, e.look);
         if (!e.char || e.char.length !== 1) { w.push(`Inimigo "${id}": "char" precisa ser 1 caractere.`); continue; }
         if (G.Tiles[e.char] || G.BaseSpawns[e.char]) { w.push(`Inimigo "${id}": o caractere "${e.char}" já é usado por um tile/objeto.`); continue; }
+        if (!e.drops) e.drops = [{ item: 'coracao', chance: e.dropChance }];
+        e.drops.forEach((d) => itemRef(d.item, `Inimigo "${id}" drops`));
+        assetRef(e.look.sprite, `Inimigo "${id}" look.sprite`, 'image');
         if (!G.EnemyAI[e.ai]) w.push(`Inimigo "${id}": ai "${e.ai}" não existe. Opções: ${Object.keys(G.EnemyAI).join(', ')}.`);
         if (!G.EnemyStyles[e.look.style]) w.push(`Inimigo "${id}": look.style "${e.look.style}" não existe. Opções: ${Object.keys(G.EnemyStyles).join(', ')}.`);
         G.Spawns[e.char] = { floor: '.', name: e.name || id, enemy: id, respawn: true, create: (x, y) => new G.Enemy(x, y, e) };
+      }
+
+      // NPCs (personagens com diálogo)
+      for (const id in data.npcs || {}) {
+        const n = Object.assign({ name: id, ai: 'parado', dialogue: ['...'] }, data.npcs[id]);
+        n.id = id;
+        n.look = Object.assign({}, LOOK_DEFAULTS, n.look);
+        if (typeof n.dialogue === 'string') n.dialogue = [n.dialogue];
+        if (!n.char || n.char.length !== 1) { w.push(`NPC "${id}": "char" precisa ser 1 caractere.`); continue; }
+        if (G.Tiles[n.char] || G.Spawns[n.char]) { w.push(`NPC "${id}": o caractere "${n.char}" já é usado.`); continue; }
+        assetRef(n.look.sprite, `NPC "${id}" look.sprite`, 'image');
+        G.Spawns[n.char] = { floor: '.', name: n.name + ' (NPC)', npc: id, create: (x, y) => new G.NPC(x, y, n) };
       }
 
       // Salas
@@ -99,14 +158,18 @@
         if (!/^-?\d+,-?\d+$/.test(key)) w.push(`${where}: a chave precisa ser "x,y" (ex.: "0,0").`);
         const map = r.map || [];
         if (map.length !== G.ROWS) w.push(`${where}: tem ${map.length} linhas, precisa de ${G.ROWS}.`);
-        let signs = 0;
+        let signs = 0, chests = 0;
         map.forEach((row, i) => {
           if (row.length !== G.COLS) w.push(`${where}, linha ${i + 1}: tem ${row.length} caracteres, precisa de ${G.COLS}.`);
           for (const ch of row) {
             if (!G.Tiles[ch] && !G.Spawns[ch]) w.push(`${where}, linha ${i + 1}: caractere "${ch}" desconhecido (virou grama).`);
             if (G.Tiles[ch] && G.Tiles[ch].sign) signs++;
+            if (ch === '$') chests++;
           }
         });
+        if (chests > (r.chests || []).length) w.push(`${where}: tem ${chests} baús "$" mas só ${(r.chests || []).length} em "chests" (os outros dão um coração).`);
+        (r.chests || []).forEach((c, i) => itemRef(c.item, `${where}, baú ${i + 1}`));
+        assetRef(r.music, `${where} music`, 'audio');
         if (signs > (r.signs || []).length) w.push(`${where}: tem ${signs} placas "S" mas só ${(r.signs || []).length} textos em "signs".`);
       }
       const [sx, sy] = data.settings.start;

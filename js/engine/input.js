@@ -10,7 +10,7 @@
     { id: 'down', label: 'Baixo' },
     { id: 'left', label: 'Esquerda' },
     { id: 'right', label: 'Direita' },
-    { id: 'attack', label: 'Atacar / ler / confirmar' },
+    { id: 'attack', label: 'Atacar / ler' },
     { id: 'ability', label: 'Habilidade' },
     { id: 'prev', label: 'Personagem anterior' },
     { id: 'next', label: 'Próximo personagem' },
@@ -18,6 +18,7 @@
     { id: 'slot2', label: 'Personagem 2' },
     { id: 'slot3', label: 'Personagem 3' },
     { id: 'slot4', label: 'Personagem 4' },
+    { id: 'wheel', label: 'Roda de troca' },
     { id: 'start', label: 'Começar / pausar' },
     { id: 'mute', label: 'Som liga/desliga' },
   ];
@@ -28,12 +29,12 @@
       attack: ['KeyJ', 'KeyZ', 'Space'], ability: ['KeyK', 'KeyX'],
       prev: ['KeyQ'], next: ['KeyE', 'Tab'],
       slot1: ['Digit1'], slot2: ['Digit2'], slot3: ['Digit3'], slot4: ['Digit4'],
-      start: ['Enter'], mute: ['KeyM'],
+      wheel: ['ShiftLeft'], start: ['Enter'], mute: ['KeyM'],
     },
     // Índices do "standard mapping" (Xbox/PlayStation/Switch Pro no navegador)
     gamepad: {
       up: [12], down: [13], left: [14], right: [15],
-      attack: [0], ability: [1, 2], prev: [4], next: [5], start: [9],
+      attack: [0], ability: [1, 2], prev: [4], next: [5], wheel: [3], start: [9],
     },
     stick: true, // analógico esquerdo também move
   };

@@ -26,16 +26,20 @@
   const PARAMS = {
     duration: ['Duração', 'segundos'], height: ['Altura do pulo', 'pixels'], airSpeed: ['Velocidade no ar', 'vezes a normal'],
     speed: ['Velocidade', ''], damage: ['Dano', 'meios corações'], cooldown: ['Espera entre usos', 'segundos'],
-    range: ['Alcance', 'segundos no ar'], radius: ['Tamanho da luz', 'pixels'],
+    fuse: ['Pavio', 'segundos'], stun: ['Atordoa por', 'segundos'], selfDamage: ['Dano na própria party', 'meios corações'],
+    range: ['Alcance', 'segundos no ar'], radius: ['Raio (luz ou explosão)', 'pixels'],
   };
   const KINDS = {
     cura: ['Cura', 'Quanto cura (em meios corações)'],
     vida: ['Aumenta a vida máxima', 'Quanto aumenta (em meios corações)'],
     chave: ['Chave (abre porta trancada)', null],
     moeda: ['Dinheiro', 'Vale quantas moedas'],
+    poder: ['Força em dobro (temporário)', null],
+    bolota: ['Metade do dano (temporário)', null],
+    habilidade: ['Ensina uma habilidade (abre caminho na história)', null],
     colecionavel: ['Guardar no inventário', null],
   };
-  const ICONS = { coracao: 'Coração', vida: 'Coração extra', chave: 'Chave', moeda: 'Moeda', gema: 'Gema', pocao: 'Poção', estrela: 'Estrela', pergaminho: 'Pergaminho' };
+  const ICONS = { coracao: 'Coração', vida: 'Coração extra', chave: 'Chave', moeda: 'Moeda', gema: 'Gema', pocao: 'Poção', estrela: 'Estrela', pergaminho: 'Pergaminho', poder: 'Pedaço de poder', bolota: 'Bolota', pena: 'Pena', bomba: 'Bomba', bota: 'Bota', nadadeira: 'Nadadeira', espada: 'Espada', corrente: 'Gancho' };
   const ABIL_DESC = {
     nenhuma: 'Sem habilidade: o botão de habilidade não faz nada com ele.',
     quebrar: 'Quebra a rocha rachada que estiver na frente.',
@@ -43,6 +47,12 @@
     correr: 'Dispara pra frente bem rápido, derruba inimigos e para ao bater numa parede.',
     lanterna: 'Liga e desliga uma luz forte em volta da party. Ilumina salas escuras (caverna, noite).',
     bolha: 'Atira uma bolha que passa por cima de água e buracos e acerta inimigos.',
+    levantar: 'Levanta vasos e arbustos e arremessa nos inimigos.',
+    gancho: 'Lança uma corrente que puxa a party até a estaca do gancho, por cima de buraco e água. Também atordoa inimigos e traz itens.',
+    bomba: 'Põe uma bomba (uma por vez). Quebra rocha rachada e machuca inimigos, e a party também.',
+    escudo: 'Segurando o botão, bloqueia pedras e inimigos que vêm de frente.',
+    arco: 'Atira flechas rápidas em linha reta.',
+    bumerangue: 'Vai e volta: atordoa inimigos, corta arbustos e traz itens.',
   };
   const RANDOM_COLORS = ['#c0483a', '#3e9c5c', '#4a7ad8', '#d89a2a', '#9a4ac0', '#2aa8a8', '#d8587a', '#6a6a7a'];
 
@@ -595,6 +605,16 @@
       amt.innerHTML = '';
       const lab = (KINDS[view.kind] || [])[1];
       if (lab) amt.append(field(lab, num(proxy, 'amount', 1, 1, 99)));
+      if (view.kind === 'habilidade') {
+        const ab = { '': '(nenhuma)' }, tr = { '': '(nenhum)', espada: 'Espada (se o jogo começa sem ela)' }, who = { '': 'Todo mundo' };
+        for (const k in G.Abilities) if (k !== 'nenhuma') ab[k] = G.Abilities[k].label;
+        for (const k in G.Traits) tr[k] = G.Traits[k];
+        for (const k in p.characters) who[k] = p.characters[k].name || k;
+        const put = (k) => (v) => { if (v) proxy[k] = v; else delete proxy[k]; commit(); };
+        amt.append(field('Habilidade que ensina', select(ab, view.ability || '', put('ability')), 'Coloque o item num baú. O caminho seguinte deve precisar dela: buraco pra Pulo, rocha rachada pra Bomba, cristal pra Arrancada.'));
+        amt.append(field('Traço que ensina', select(tr, view.trait || '', put('trait'))));
+        amt.append(field('Quem aprende', select(who, view.who || '', put('who'))));
+      }
     };
     const kinds = {};
     for (const k in KINDS) kinds[k] = KINDS[k][0];

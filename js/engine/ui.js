@@ -118,6 +118,42 @@
       R(b, '#9aa4c0', x + 4, y, 2, 2); R(b, '#1d1a26', x + 2, y + 2, 6, 7); R(b, '#1d1a26', x + 3, y + 1, 4, 1);
       R(b, '#cfe6ff', x + 3, y + 2, 4, 2); R(b, c, x + 3, y + 4, 4, 4); R(b, '#ffffff', x + 3, y + 4, 1, 2);
     },
+    poder(b, x, y) {
+      for (let i = 0; i < 8; i++) R(b, '#8a5a08', x + 5 - ((i + 2) >> 1), y + 1 + i, ((i + 2) >> 1) * 2, 1);
+      for (let i = 1; i < 7; i++) R(b, '#ffd86b', x + 5 - ((i + 1) >> 1), y + 1 + i, ((i + 1) >> 1) * 2, 1);
+      R(b, '#ff3d5a', x + 4, y + 5, 2, 2);
+    },
+    bolota(b, x, y) {
+      R(b, '#3a1e08', x + 1, y + 1, 8, 4); R(b, '#8a5a30', x + 2, y + 1, 6, 3); R(b, '#3a1e08', x + 4, y, 2, 1);
+      R(b, '#3a1e08', x + 2, y + 5, 6, 4); R(b, '#5fa8ff', x + 3, y + 5, 4, 3); R(b, '#d0e8ff', x + 3, y + 5, 1, 2);
+    },
+    pena(b, x, y, c) {
+      c = c || '#f4f4fc';
+      for (let i = 0; i < 7; i++) { R(b, '#3a3654', x + 1 + i, y + 7 - i, 4, 3); R(b, c, x + 2 + i, y + 7 - i, 2, 2); }
+      R(b, '#8a94c8', x + 1, y + 8, 2, 1);
+    },
+    bomba(b, x, y) {
+      R(b, '#101428', x + 1, y + 3, 7, 7); R(b, '#3a4a8a', x + 2, y + 4, 5, 5); R(b, '#8a9ad8', x + 3, y + 4, 2, 2);
+      R(b, '#c48d52', x + 6, y + 1, 1, 2); R(b, '#ff9a2a', x + 7, y, 2, 2);
+    },
+    bota(b, x, y, c) {
+      c = c || '#d84a3a';
+      R(b, '#2a1410', x + 2, y, 5, 9); R(b, '#2a1410', x + 2, y + 5, 8, 5);
+      R(b, c, x + 3, y + 1, 3, 6); R(b, c, x + 3, y + 6, 6, 2); R(b, '#ffd86b', x + 3, y + 1, 3, 1); R(b, '#f4f4fc', x + 3, y + 8, 6, 1);
+    },
+    nadadeira(b, x, y, c) {
+      c = c || '#4aa6e0';
+      R(b, '#123a5a', x + 3, y, 4, 4); R(b, '#123a5a', x + 1, y + 3, 8, 7);
+      R(b, c, x + 4, y + 1, 2, 4); R(b, c, x + 2, y + 5, 6, 4); R(b, '#123a5a', x + 4, y + 6, 1, 3); R(b, '#123a5a', x + 6, y + 6, 1, 3);
+    },
+    espada(b, x, y, c) {
+      for (let i = 0; i < 6; i++) { R(b, '#3a3654', x + 3 + i, y + 5 - i, 3, 3); R(b, c || '#e6edf3', x + 4 + i, y + 5 - i, 1, 2); }
+      R(b, '#ffd86b', x + 2, y + 5, 2, 2); R(b, '#ffd86b', x + 4, y + 7, 2, 2); R(b, '#8a5a30', x + 1, y + 8, 2, 2);
+    },
+    corrente(b, x, y) {
+      for (let i = 0; i < 3; i++) { R(b, '#3a3654', x + i * 2, y + 7 - i * 2, 3, 3); R(b, '#d8dde8', x + 1 + i * 2, y + 8 - i * 2, 1, 1); }
+      R(b, '#8a5a08', x + 5, y, 5, 5); R(b, '#ffd86b', x + 6, y + 1, 3, 3);
+    },
     estrela(b, x, y, c) { G.Font.draw(b, '★', x + 1, y + 1, { color: c || '#ffd86b', shadow: '#5a3a08' }); },
     pergaminho(b, x, y, c) {
       c = c || '#f2e2b4';

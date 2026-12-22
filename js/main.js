@@ -60,6 +60,7 @@
     newGame() {
       const D = this.project;
       this.world = new G.World(D);
+      G.Progress.reset(this);
       this.party = new G.Party(this, D.party, D.settings.maxHp);
       const [sx, sy] = D.settings.start;
       const r = this.world.get(sx, sy);
@@ -68,6 +69,7 @@
       this.party.place(sp.x * T + T / 2, sp.y * T + T / 2);
       r.enter(this);
       this.visited = new Set([r.key]);
+      this.power = null; this.kills = 0; this.cleanKills = 0;
       this.inv = {}; this.coins = 0; this.playTime = 0;
       const moedas = Object.keys(G.Items).filter((k) => G.Items[k].kind === 'moeda');
       const txt = JSON.stringify([D.rooms, D.enemies]);
@@ -145,7 +147,7 @@
       const D = G.DIR[d];
       const to = this.world.get(this.room.rx + D.x, this.room.ry + D.y);
       if (!to) { p.x = G.clamp(p.x, 0, G.W); p.y = G.clamp(p.y, 0, G.RH); return; }
-      p.state = 'normal'; p.jump = null; p.z = 0; p.attackT = 0; p.knock = null;
+      p.state = 'normal'; p.jump = null; p.hop = null; p.hook = null; p.spinT = 0; p.z = 0; p.attackT = 0; p.knock = null;
       const x0 = p.x - D.x * G.W, y0 = p.y - D.y * G.RH;
       const x1 = D.x > 0 ? 8 : D.x < 0 ? G.W - 8 : x0;
       const y1 = D.y > 0 ? 7 : D.y < 0 ? G.RH - 6 : y0;
@@ -178,11 +180,25 @@
 
     respawn() {
       const p = this.party;
+      p.cancelActions(); this.power = null;
       p.hp = p.maxHp; p.state = 'normal'; p.invuln = 1; p.knock = null; p.z = 0;
       p.place(p.entry.x, p.entry.y);
       this.room.enter(this);
       this.state = 'play';
     },
+
+    // ---------- poderes temporários (Pedaço de Poder e Bolota Guardiã) ----------
+    // Conta as derrotas e devolve o item especial que deve cair, se for a hora.
+    countKill() {
+      const P = G.Physics;
+      this.kills++; this.cleanKills++;
+      if (P.acornKills > 0 && this.cleanKills >= P.acornKills) { this.cleanKills = 0; return 'bolota'; }
+      if (P.powerKills > 0 && this.kills >= P.powerKills) { this.kills = 0; return 'poder'; }
+      return null;
+    },
+    has(id) { return (this.inv[id] || 0) > 0; },
+    take(id) { if (this.inv[id] && !--this.inv[id]) delete this.inv[id]; },
+    hasPower(kind) { return !!this.power && this.power.kind === kind; },
 
     // ---------- itens ----------
     // Aplica o efeito do item (tipos em G.ITEM_KINDS). o = { quiet, chest, text }
@@ -195,12 +211,19 @@
       if (it.kind === 'cura') { p.hp = Math.min(p.maxHp, p.hp + it.amount * n); G.Sfx.play('heart'); }
       else if (it.kind === 'vida') { p.maxHp += it.amount * n; p.hp = p.maxHp; }
       else if (it.kind === 'moeda') { this.coins += it.amount * n; G.Sfx.play('pop'); }
-      else this.inv[id] = (this.inv[id] || 0) + n;
+      else if (it.kind === 'poder' || it.kind === 'bolota') {
+        this.power = { kind: it.kind, hits: 0 };
+        G.Sfx.play('item');
+        if (o.quiet) this.toast(it.name + (it.kind === 'poder' ? ': força em dobro!' : ': metade do dano!'), 2);
+      } else this.inv[id] = (this.inv[id] || 0) + n;
+      if (it.kind === 'habilidade') G.Progress.learn(this, it);
       if (o.quiet) return;
       G.Sfx.play('item');
       const qty = n > 1 ? n + ' ' : '';
       const msg = o.text || (o.chest ? `Você encontrou: ${qty}${it.name}!` : `Você pegou: ${qty}${it.name}!`);
       const pages = [msg].concat(it.description ? [it.description] : []);
+      const tip = it.kind === 'habilidade' && G.Progress.hint(this, it);
+      if (tip) pages.push(tip);
       this.openDialog(pages, null, { item: it });
     },
     // Porta trancada: gasta uma chave
@@ -226,7 +249,7 @@
         const lines = G.Font.wrap(G.Input.fill(String(t)), W);
         for (let i = 0; i < lines.length; i += LINES) pages.push(lines.slice(i, i + LINES));
       }
-      this.dialog = { pages, page: 0, shown: 0, name: name || null, item: o.item || null };
+      this.dialog = { pages, page: 0, shown: 0, name: name || null, item: o.item || null, then: o.then };
       this.state = 'dialog';
     },
     updateDialog(dt) {
@@ -238,7 +261,7 @@
       if (I.pressed('attack') || I.pressed('start')) {
         if (d.shown < total) d.shown = total;
         else if (d.page < d.pages.length - 1) { d.page++; d.shown = 0; G.Sfx.play('cursor'); }
-        else { this.dialog = null; this.state = 'play'; }
+        else { this.dialog = null; this.state = 'play'; if (d.then) d.then(); }
       }
     },
 
@@ -723,7 +746,7 @@
     },
 
     drawControls(b) {
-      const U = G.UI, t = G.UITheme, I = G.Input, A = I.ACTIONS, rh = 10, y0 = 20;
+      const U = G.UI, t = G.UITheme, I = G.Input, A = I.ACTIONS, rh = 10, y0 = 18;
       U.window(b, 0, 0, G.W, G.H);
       U.text(b, 'CONTROLES', 10, 6, { color: t.highlight });
       U.text(b, 'teclado', 124, 6, { color: t.muted });

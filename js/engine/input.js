@@ -12,6 +12,7 @@
     { id: 'right', label: 'Direita' },
     { id: 'attack', label: 'Atacar / ler' },
     { id: 'ability', label: 'Habilidade' },
+    { id: 'cycle', label: 'Trocar habilidade' },
     { id: 'prev', label: 'Personagem anterior' },
     { id: 'next', label: 'Próximo personagem' },
     { id: 'slot1', label: 'Personagem 1' },
@@ -26,7 +27,7 @@
   const DEFAULTS = {
     keyboard: {
       up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'], left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'],
-      attack: ['KeyJ', 'KeyZ', 'Space'], ability: ['KeyK', 'KeyX'],
+      attack: ['KeyJ', 'KeyZ', 'Space'], ability: ['KeyK', 'KeyX'], cycle: ['KeyC'],
       prev: ['KeyQ'], next: ['KeyE', 'Tab'],
       slot1: ['Digit1'], slot2: ['Digit2'], slot3: ['Digit3'], slot4: ['Digit4'],
       wheel: ['ShiftLeft'], start: ['Enter'], mute: ['KeyM'],
@@ -34,7 +35,7 @@
     // Índices do "standard mapping" (Xbox/PlayStation/Switch Pro no navegador)
     gamepad: {
       up: [12], down: [13], left: [14], right: [15],
-      attack: [0], ability: [1, 2], prev: [4], next: [5], wheel: [3], start: [9],
+      attack: [0], ability: [1, 2], cycle: [6, 7], prev: [4], next: [5], wheel: [3], start: [9],
     },
     stick: true, // analógico esquerdo também move
   };

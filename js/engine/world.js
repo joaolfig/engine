@@ -84,6 +84,7 @@
         this.spawns.forEach(make);
         return;
       }
+      if (G.regrowTiles) G.regrowTiles(this);
       // Inimigos renascem; blocos voltam ao lugar se o puzzle não foi resolvido.
       const again = (s) => {
         const sp = G.Spawns[s.ch];

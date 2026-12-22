@@ -62,12 +62,15 @@
     }
     get item() { return G.Items[this.itemId]; }
     update(dt, g) {
-      this.t += dt; this.life -= dt;
+      this.t += dt;
+      if (this.held) { // preso no gancho ou no bumerangue
+        if (this.held.dead) this.held = null; else { this.x = this.held.x; this.y = this.held.y; }
+      } else this.life -= dt;
       if (this.life <= 0) { this.dead = true; return; }
       const p = g.party, it = this.item;
       if (!it || p.state === 'fall' || !G.overlap(this, p)) return;
       if (it.kind === 'cura' && p.hp >= p.maxHp) return; // vida cheia: deixa no chão
-      g.giveItem(this.itemId, this.amount, { quiet: it.kind === 'cura' || it.kind === 'moeda' });
+      g.giveItem(this.itemId, this.amount, { quiet: ['cura', 'moeda', 'poder', 'bolota'].includes(it.kind) });
       this.dead = true;
       g.burst(this.x, this.y - 6, it.color || '#ffd86b', 6, 30);
     }
@@ -127,7 +130,20 @@
       const p = g.party, dx = p.x - this.x, dy = p.y - this.y;
       this.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
       this.dir = { x: 0, y: 0 };
-      g.openDialog(this.def.dialogue || ['...'], this.def.name);
+      // "stages": vale a ÚLTIMA etapa cujo item exigido ("needs") a party já tem.
+      const st = (this.def.stages || []).filter((s) => !s.needs || g.has(s.needs)).pop();
+      if (!st) { g.openDialog(this.def.dialogue || ['...'], this.def.name); return; }
+      const given = (this.given = this.given || new Set());
+      g.openDialog((given.has(st) && st.after) || st.dialogue || this.def.dialogue || ['...'], this.def.name, {
+        then: () => {
+          if (st.leaves) { this.dead = true; g.burst(this.x, this.y - 6, '#ffffff', 12, 50); }
+          if (st.gives && !given.has(st)) {
+            if (st.takes && st.needs) g.take(st.needs);
+            g.giveItem(st.gives, st.amount || 1);
+          }
+          given.add(st);
+        },
+      });
     }
     draw(b) {
       const moving = this.dir.x || this.dir.y;
@@ -308,12 +324,13 @@
     }
     update(dt, g) {
       this.t += dt;
+      if (this.stunT > 0) this.stunT -= dt;
       if (this.hurtT > 0) {
         this.hurtT -= dt;
         G.moveEntity(this, this.kb.x * dt, this.kb.y * dt, g.room, this.mover);
-      } else (G.EnemyAI[this.def.ai] || G.EnemyAI.vagar)(this, dt, g);
+      } else if (!(this.stunT > 0)) (G.EnemyAI[this.def.ai] || G.EnemyAI.vagar)(this, dt, g);
       const p = g.party;
-      if (p.state !== 'fall' && p.z < 4 && G.overlap(this, p)) p.damage(this.def.damage, this);
+      if (p.state !== 'fall' && p.z < 4 && !(this.stunT > 0) && G.overlap(this, p)) p.damage(this.def.damage, this);
     }
     hit(dmg, src, g) {
       if (this.hurtT > 0.1) return;
@@ -329,12 +346,14 @@
         g.burst(this.x, this.y - 4, '#ffffff', 10, 60);
         g.burst(this.x, this.y - 4, (this.def.look && this.def.look.body) || '#8e4fc4', 8, 40);
         const drop = G.rollDrop(this.def.drops);
-        if (drop) g.room.entities.push(new Pickup(this.x, this.y, drop.item, drop.amount, true));
+        const special = g.countKill();
+        if (special) g.room.entities.push(new Pickup(this.x, this.y, special, 1, true));
+        else if (drop) g.room.entities.push(new Pickup(this.x, this.y, drop.item, drop.amount, true));
       }
     }
     draw(b) {
       const L = this.def.look || {};
-      const x = Math.round(this.x), y = Math.round(this.y) + 4;
+      const x = Math.round(this.x) + (this.stunT > 0 ? Math.floor(this.t * 20) % 2 : 0), y = Math.round(this.y) + 4;
       G.shadow(b, x, y, 12);
       if (this.hurtT > 0 && Math.floor(this.hurtT * 30) % 2) b.globalAlpha = 0.4;
       const moving = this.dir.x || this.dir.y;
@@ -352,6 +371,9 @@
     vida: 'Aumenta a vida máxima em "amount" meios corações (e cura)',
     chave: 'Vai pro inventário; abre uma porta trancada "&"',
     moeda: 'Dinheiro: soma no contador do HUD',
+    poder: 'Força em dobro e passo mais rápido, até levar 3 danos',
+    bolota: 'Metade do dano, até levar 3 danos',
+    habilidade: 'Ensina uma habilidade ("ability") ou um traço ("trait") à party',
     colecionavel: 'Vai pro inventário (aparece no menu de pausa)',
   };
   G.ITEM_DEFAULTS = {
@@ -359,6 +381,8 @@
     vida: { name: 'Recipiente de Coração', kind: 'vida', amount: 2, icon: 'vida' },
     chave: { name: 'Chave Pequena', kind: 'chave', icon: 'chave' },
     moeda: { name: 'Moeda', kind: 'moeda', icon: 'moeda' },
+    poder: { name: 'Pedaço de Poder', kind: 'poder', icon: 'poder' },
+    bolota: { name: 'Bolota Guardiã', kind: 'bolota', icon: 'bolota' },
   };
   G.Items = JSON.parse(JSON.stringify(G.ITEM_DEFAULTS));
 

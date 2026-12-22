@@ -1,0 +1,283 @@
+{
+  "format": "engine-projeto",
+  "id": "mecanicas",
+  "version": 1,
+  "title": "Mecânicas",
+  "settings": {
+    "maxHp": 10,
+    "start": [
+      0,
+      0
+    ],
+    "allowRemap": true,
+    "subtitle": "mecânicas de Link's Awakening",
+    "ui": {}
+  },
+  "party": [
+    "tano",
+    "lira",
+    "pip",
+    "lumi"
+  ],
+  "characters": {
+    "tano": {
+      "name": "Tano",
+      "role": "Pulseira",
+      "speed": 60,
+      "damage": 2,
+      "ability": "levantar",
+      "traits": [
+        "empurrar",
+        "raio"
+      ],
+      "look": {
+        "style": "knight",
+        "body": "#b8483a",
+        "bodyD": "#7e2c24",
+        "trim": "#f2c94c",
+        "skin": "#f1c08e",
+        "hair": "#8d8fa6",
+        "dark": "#3b2c2c",
+        "weapon": "#e6edf3"
+      },
+      "params": {}
+    },
+    "lira": {
+      "name": "Lira",
+      "role": "Gancho",
+      "speed": 60,
+      "damage": 1,
+      "ability": "gancho",
+      "params": {},
+      "traits": [],
+      "look": {
+        "style": "acro",
+        "body": "#3e9c5c",
+        "bodyD": "#276b3d",
+        "trim": "#f4ecd8",
+        "skin": "#f3c69c",
+        "hair": "#e2742b",
+        "dark": "#3a2a20",
+        "weapon": "#f6d365"
+      }
+    },
+    "pip": {
+      "name": "Pip",
+      "role": "Bombas",
+      "speed": 60,
+      "swimSpeed": 1.0,
+      "damage": 1,
+      "ability": "bomba",
+      "params": {},
+      "traits": [
+        "nadar"
+      ],
+      "look": {
+        "style": "blob",
+        "body": "#4aa6e0",
+        "bodyD": "#2f78ad",
+        "trim": "#dff4ff",
+        "hair": "#2a6a9c",
+        "dark": "#1f4f78",
+        "weapon": "#a8e6ff"
+      }
+    },
+    "lumi": {
+      "name": "Lumi",
+      "role": "Escudo",
+      "speed": 60,
+      "damage": 1,
+      "ability": "escudo",
+      "traits": [],
+      "look": {
+        "style": "acro",
+        "body": "#e8c040",
+        "bodyD": "#a8801a",
+        "trim": "#fff4c0",
+        "skin": "#f1c08e",
+        "hair": "#f4f4fc",
+        "dark": "#4a3a6a"
+      },
+      "params": {}
+    },
+    "arqueira": {
+      "name": "Nina",
+      "role": "Arco",
+      "speed": 60,
+      "damage": 1,
+      "ability": "arco",
+      "params": {},
+      "traits": [],
+      "look": {
+        "style": "acro",
+        "body": "#3e9c5c",
+        "bodyD": "#276b3d",
+        "trim": "#f4ecd8",
+        "skin": "#f3c69c",
+        "hair": "#e2742b",
+        "dark": "#3a2a20",
+        "weapon": "#f6d365"
+      }
+    },
+    "bume": {
+      "name": "Beto",
+      "role": "Bumerangue",
+      "speed": 60,
+      "damage": 1,
+      "ability": "bumerangue",
+      "traits": [],
+      "look": {
+        "style": "acro",
+        "body": "#e8c040",
+        "bodyD": "#a8801a",
+        "trim": "#fff4c0",
+        "skin": "#f1c08e",
+        "hair": "#f4f4fc",
+        "dark": "#4a3a6a"
+      },
+      "params": {}
+    }
+  },
+  "enemies": {
+    "slime": {
+      "name": "Gosma",
+      "char": "s",
+      "hp": 2,
+      "speed": 26,
+      "damage": 1,
+      "ai": "vagar",
+      "look": {
+        "style": "slime",
+        "body": "#8e4fc4",
+        "dark": "#5b2a86"
+      },
+      "drops": [
+        {
+          "item": "coracao",
+          "chance": 0.25
+        },
+        {
+          "item": "moeda",
+          "chance": 0.4
+        }
+      ]
+    },
+    "octorok": {
+      "name": "Polvo",
+      "char": "r",
+      "hp": 2,
+      "speed": 30,
+      "damage": 1,
+      "ai": "atirador",
+      "shotSpeed": 110,
+      "shootChance": 0.5,
+      "look": {
+        "style": "octorok",
+        "body": "#d0553a",
+        "dark": "#7a2a1a"
+      },
+      "drops": [
+        {
+          "item": "moeda",
+          "amount": 2,
+          "chance": 0.6
+        }
+      ]
+    },
+    "besouro": {
+      "name": "Besouro",
+      "char": "c",
+      "hp": 3,
+      "speed": 28,
+      "chaseSpeed": 42,
+      "range": 80,
+      "damage": 1,
+      "ai": "perseguir",
+      "look": {
+        "style": "besouro",
+        "body": "#9b3226",
+        "dark": "#4a1a16"
+      },
+      "drops": [
+        {
+          "item": "coracao",
+          "chance": 0.3
+        },
+        {
+          "item": "gema",
+          "chance": 0.2
+        },
+        {
+          "item": "moeda",
+          "chance": 0.3
+        }
+      ]
+    }
+  },
+  "rooms": {
+    "0,0": {
+      "name": "Campo de Treino",
+      "map": [
+        "################",
+        "#.S...}}}......#",
+        "#.P..}'''}..//.#",
+        "#....}'$'}..//.#",
+        "#....}'''}......",
+        "#.....}}}.......",
+        "#...s......s....",
+        "#\\\\\\\\\\\\\\\\\\\\\\\\\\\\#",
+        "#......r.......#",
+        "#..............#",
+        "################"
+      ],
+      "signs": [
+        "Segure {attack} depois do golpe até a espada piscar e solte: giro! A espada corta arbustos. Tano ({ability}) levanta vasos e arbustos. Ande contra o barranco pra descer."
+      ],
+      "chests": [
+        {
+          "item": "poder"
+        }
+      ],
+      "ambience": {
+        "time": "dia"
+      }
+    },
+    "1,0": {
+      "name": "Abismo do Gancho",
+      "map": [
+        "################",
+        "#..S...___.....#",
+        "#......___...$.#",
+        "#......___.....#",
+        ".......___...`.#",
+        ".......___.....#",
+        "#......___.....#",
+        "#......___..####",
+        "#......___..%.h#",
+        "#..r...___..%.*#",
+        "################"
+      ],
+      "signs": [
+        "Lira ({ability}) lança o gancho na estaca pra atravessar. Do outro lado, Pip explode as rochas. Lumi segura {ability} pra bloquear as pedras."
+      ],
+      "chests": [
+        {
+          "item": "bolota"
+        }
+      ],
+      "ambience": {
+        "time": "tarde"
+      }
+    }
+  },
+  "items": {
+    "gema": {
+      "name": "Gema Azul",
+      "kind": "moeda",
+      "amount": 5,
+      "icon": "gema",
+      "color": "#5fd7ff",
+      "description": "Vale 5 moedas."
+    }
+  }
+}

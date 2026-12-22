@@ -81,6 +81,12 @@
         const it = Object.assign({ name: id, kind: 'colecionavel', amount: 1, icon: 'estrela' }, items[id]);
         it.id = id;
         if (!G.ITEM_KINDS[it.kind]) { w.push(`Item "${id}": kind "${it.kind}" não existe. Opções: ${Object.keys(G.ITEM_KINDS).join(', ')}.`); it.kind = 'colecionavel'; }
+        if (it.kind === 'habilidade') {
+          if (!it.ability && !it.trait) w.push(`Item "${id}": diga o que ele ensina, em "ability" ou "trait".`);
+          if (it.ability && !G.Abilities[it.ability]) { w.push(`Item "${id}": habilidade "${it.ability}" não existe. Opções: ${Object.keys(G.Abilities).join(', ')}.`); delete it.ability; }
+          if (it.trait && it.trait !== 'espada' && !G.Traits[it.trait]) { w.push(`Item "${id}": trait "${it.trait}" não existe. Opções: espada, ${Object.keys(G.Traits).join(', ')}.`); delete it.trait; }
+          if (it.who && !(data.characters || {})[it.who]) { w.push(`Item "${id}": personagem "${it.who}" não existe.`); delete it.who; }
+        }
         if (!G.ItemIcons[it.icon]) w.push(`Item "${id}": icon "${it.icon}" não existe. Opções: ${Object.keys(G.ItemIcons).join(', ')}.`);
         G.Items[id] = it;
       }
@@ -158,6 +164,7 @@
         if (typeof n.dialogue === 'string') n.dialogue = [n.dialogue];
         if (!n.char || n.char.length !== 1) { w.push(`NPC "${id}": "char" precisa ser 1 caractere.`); continue; }
         if (G.Tiles[n.char] || G.Spawns[n.char]) { w.push(`NPC "${id}": o caractere "${n.char}" já é usado.`); continue; }
+        (n.stages || []).forEach((s, i) => { itemRef(s.needs, `NPC "${id}", etapa ${i + 1} (needs)`); itemRef(s.gives, `NPC "${id}", etapa ${i + 1} (gives)`); });
         assetRef(n.look.sprite, `NPC "${id}" look.sprite`, 'image');
         G.Spawns[n.char] = { floor: '.', name: n.name + ' (NPC)', npc: id, create: (x, y) => new G.NPC(x, y, n) };
       }

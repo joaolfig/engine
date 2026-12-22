@@ -45,6 +45,15 @@ O mundo é uma grade de salas. Cada sala é uma tela de **16 x 11 tiles**, e a c
 | `&` | Porta trancada | ninguém. Gasta uma **chave** (aperte atacar de frente pra ela) e vira chão |
 | `=` | Piso de pedra (masmorra, ruína) | todos |
 | `!` | Tocha | ninguém. Ilumina em volta (bom pra salas escuras) |
+| `}` | Arbusto | ninguém, até ser cortado pela espada ou levantado (`levantar`). Pode soltar item |
+| `'` | Grama alta | todos. A espada corta, e pode soltar item |
+| `/` | Vaso | ninguém, até ser levantado (`levantar`) ou explodido. Pode soltar item |
+| `§` | Cristal | ninguém, até ser quebrado com a arrancada (`correr`) |
+| `` ` `` | Estaca do gancho | ninguém. O `gancho` prende nela e puxa a party |
+| `\` | Barranco | só de cima pra baixo: ande contra ele e a party pula. Não dá pra subir |
+
+Arbustos, grama alta e vasos voltam quando a party sai da sala e entra de novo (menos os que ficam na borda da sala).
+No JSON, o barranco é escrito com duas barras (`"\\"`) e conta como **um** caractere. No editor, é só pintar.
 
 ### Cidade
 
@@ -143,7 +152,7 @@ Pra quem programa, o mesmo fica em `npcs` no JSON avançado:
 
 ## Baús, itens e drops
 
-Tudo o que a party pode ganhar é um **item**. A engine já vem com quatro itens:
+Tudo o que a party pode ganhar é um **item**. A engine já vem com seis itens:
 
 | id | Nome | Tipo (`kind`) |
 |---|---|---|
@@ -151,6 +160,11 @@ Tudo o que a party pode ganhar é um **item**. A engine já vem com quatro itens
 | `vida` | Recipiente de Coração | `vida`: aumenta a vida máxima |
 | `chave` | Chave Pequena | `chave`: abre uma porta `&` |
 | `moeda` | Moeda | `moeda`: soma no contador do HUD |
+| `poder` | Pedaço de Poder | `poder`: força em dobro e passo 25% mais rápido, até levar 3 danos |
+| `bolota` | Bolota Guardiã | `bolota`: metade do dano, até levar 3 danos |
+
+O Pedaço de Poder cai sozinho a cada 30 inimigos derrotados, e a Bolota a cada 12 derrotados sem levar
+dano, como em LA. Mude ou desligue em `settings.physics` (`powerKills`, `acornKills`).
 
 O tipo `colecionavel` guarda o item no inventário, que aparece no menu de pausa.
 Pra criar itens novos, use `items` no JSON avançado. Dá pra mudar nome, ícone e cor:
@@ -163,7 +177,48 @@ Pra criar itens novos, use `items` no JSON avançado. Dá pra mudar nome, ícone
 }
 ```
 
-Os ícones são `coracao`, `vida`, `chave`, `moeda`, `gema`, `pocao`, `estrela` e `pergaminho`.
+Os ícones são `coracao`, `vida`, `chave`, `moeda`, `gema`, `pocao`, `estrela`, `pergaminho`, `poder`, `bolota`, `pena`, `bomba`, `bota`, `nadadeira`, `espada` e `corrente`.
+
+## Habilidades que abrem a história
+
+Em Link's Awakening, cada item novo abre um pedaço do mapa. Aqui é igual: o obstáculo é a tranca
+e a habilidade é a chave. Crie um item do tipo `habilidade` e coloque num baú, ou dê por um NPC:
+
+```json
+"items": {
+  "pena":   { "name": "Pena",       "kind": "habilidade", "ability": "pular",  "icon": "pena" },
+  "nadar":  { "name": "Nadadeiras", "kind": "habilidade", "trait": "nadar",    "icon": "nadadeira" },
+  "espada": { "name": "Espada",     "kind": "habilidade", "trait": "espada",   "icon": "espada" }
+}
+```
+
+| Obstáculo | O que abre |
+|---|---|
+| Buraco `_` de 1 tile | `pular` |
+| Rocha rachada `%` | `bomba` ou `quebrar` |
+| Lago `~` | traço `nadar` |
+| Cristal `§` | `correr` |
+| Buraco ou lago com estaca `` ` `` do outro lado | `gancho` |
+| Arbusto `}` | a espada, ou `levantar` |
+| Vaso `/` | `levantar` ou `bomba` |
+| Bloco `B` | traço `empurrar` |
+
+- Quem aprende é a party toda. Pra ensinar só um personagem, use `"who": "lira"`.
+- Quem sabe mais de uma habilidade troca com {cycle} (C no teclado, LT/RT no controle).
+- Personagem que começa sem nada: `"ability": "nenhuma"`.
+- Pra party começar sem espada, use `"startWithoutSword": true` em `settings`.
+
+**NPCs que acompanham a história:** `stages` é uma lista de etapas. Vale a **última** cujo item em `needs` a party já tem.
+
+```json
+"guarda": { "name": "Guarda", "char": "g", "dialogue": ["Ninguém passa sem botas."],
+  "stages": [ { "needs": "botas", "dialogue": ["Belas botas! Pode passar."], "leaves": true } ] }
+```
+
+`leaves` faz o NPC sair do caminho. `gives` dá um item uma vez só, `takes: true` pega o item de `needs`
+em troca e `after` é a fala depois da entrega. As etapas ainda são editadas pelo JSON.
+
+Veja um jogo pronto assim em `jogar.html?projeto=exemplos/aventura.json`. Ordem: espada, pena, bomba, nadadeiras e botas.
 
 **Baús `$`:** no editor, em **Baús desta sala**, escolha o item, a quantidade e, se quiser, um
 texto próprio pra quando o baú abrir. A ordem dos baús é a mesma das placas: de cima pra baixo,
@@ -243,7 +298,20 @@ A party tem de **1 a 4** personagens.
 | `pular` | pulo guiável por cima de buracos (`duration`, `height`, `airSpeed`) |
 | `bolha` | tiro que atravessa água e buracos (`speed`, `range`, `damage`, `cooldown`) |
 | `correr` | arrancada rápida pra frente, derruba inimigos e para na parede (`speed`, `duration`, `damage`) |
+| `levantar` | ergue vaso ou arbusto e arremessa (`speed`, `damage`) |
+| `gancho` | corrente que puxa a party até a estaca, por cima de buraco e água; atordoa inimigos e traz itens (`speed`, `range`, `damage`, `stun`) |
+| `bomba` | uma por vez; quebra rocha rachada `%` (`fuse`, `radius`, `damage`, `selfDamage`) |
+| `escudo` | segurando o botão, bloqueia pedras e inimigos que vêm de frente |
+| `arco` | flecha rápida em linha reta (`speed`, `range`, `damage`, `cooldown`) |
+| `bumerangue` | vai e volta em 8 direções, atordoa, corta arbustos e traz itens (`speed`, `range`, `damage`, `stun`) |
 | `lanterna` | liga/desliga uma luz forte (`radius`). É o que faz uma sala `caverna` ficar jogável |
+
+Traços (`traits`): `nadar`, `empurrar` e `raio` (com a vida cheia, o golpe lança um raio).
+
+**Giro:** todo personagem pode segurar o botão de ataque depois do golpe. Ele anda com a espada
+erguida, sem virar, e quando ela pisca é só soltar pra girar com o dobro da força.
+
+Para testar tudo isso, abra `jogar.html?projeto=exemplos/mecanicas.json`.
 
 Estilos de visual (`look.style`): `knight`, `acro`, `blob`, `urbano` (moletom, boné e mochila).
 
@@ -322,6 +390,9 @@ vídeo de gameplay. Para mudar, edite `settings.physics` no painel JSON:
 | `attackCancel` | 0.117 | segundos até um novo aperto poder emendar outro golpe (LA: 7 quadros) |
 | `inputBuffer` | 0.1 | segundos que um ataque apertado cedo demais fica guardado. `0` desliga (LA não tem) |
 | `airControl` | 0.27 | segundos pra ganhar velocidade máxima no ar (LA: 16 quadros). `0` vira na hora |
+| `chargeTime` / `spinTime` | 0.67 / 0.43 | segundos pra carregar o giro (LA: 40 quadros) e duração dele. `chargeTime: 0` desliga |
+| `powerKills` / `acornKills` | 30 / 12 | derrotas até cair o Pedaço de Poder e a Bolota. `0` desliga |
+| `powerHits` | 3 | danos levados até o poder acabar |
 | `scrollTimeH` / `scrollTimeV` | 0.67 / 0.53 | duração da troca de tela (LA: velocidade constante) |
 
 O **pulo** (`pular`) funciona como a Pena de Roc: dá pra guiar no ar, e quem pula parado sobe e

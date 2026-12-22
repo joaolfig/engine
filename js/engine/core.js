@@ -29,6 +29,11 @@
     attackCancel: 0.117,  // s até um novo aperto poder reiniciar o golpe (LA: 7 quadros)
     inputBuffer: 0.1,     // s que um aperto de ataque dado cedo demais fica guardado (0 desliga; LA não tem)
     airControl: 0.27,     // s pra ir de parado à velocidade máxima no ar (LA: 16 quadros). 0 = vira na hora
+    chargeTime: 0.67,     // s segurando o ataque pra carregar o giro (LA: 40 quadros). 0 desliga
+    spinTime: 0.43,       // s do giro
+    powerKills: 30,       // inimigos derrotados até cair um Pedaço de Poder (LA: 30 a 40). 0 desliga
+    acornKills: 12,       // derrotados SEM levar dano até cair uma Bolota (LA: 12). 0 desliga
+    powerHits: 3,         // danos levados até o poder acabar (LA: 3)
     scrollTimeH: 0.67,    // s da transição horizontal (LA: 160 px a 4 px/quadro)
     scrollTimeV: 0.53,    // s da transição vertical (LA: 128 px a 4 px/quadro)
   };

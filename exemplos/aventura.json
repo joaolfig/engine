@@ -1,0 +1,339 @@
+{
+  "format": "engine-projeto",
+  "id": "aventura",
+  "version": 1,
+  "title": "A Praia Perdida",
+  "settings": {
+    "maxHp": 6,
+    "start": [
+      0,
+      0
+    ],
+    "allowRemap": true,
+    "startWithoutSword": true,
+    "subtitle": "cada item abre um caminho",
+    "ui": {}
+  },
+  "party": [
+    "tano"
+  ],
+  "characters": {
+    "tano": {
+      "name": "Tano",
+      "role": "O Herói",
+      "speed": 60,
+      "damage": 1,
+      "ability": "nenhuma",
+      "traits": [],
+      "look": {
+        "style": "knight",
+        "body": "#b8483a",
+        "bodyD": "#7e2c24",
+        "trim": "#f2c94c",
+        "skin": "#f1c08e",
+        "hair": "#8d8fa6",
+        "dark": "#3b2c2c",
+        "weapon": "#e6edf3"
+      },
+      "params": {}
+    }
+  },
+  "items": {
+    "gema": {
+      "name": "Gema Azul",
+      "kind": "moeda",
+      "amount": 5,
+      "icon": "gema",
+      "color": "#5fd7ff",
+      "description": "Vale 5 moedas."
+    },
+    "espada": {
+      "name": "Espada",
+      "kind": "habilidade",
+      "icon": "espada",
+      "description": "Corta arbustos e inimigos. Segure para carregar o giro!",
+      "trait": "espada"
+    },
+    "pena": {
+      "name": "Pena",
+      "kind": "habilidade",
+      "icon": "pena",
+      "description": "Leve como o vento: dá pra pular buracos.",
+      "ability": "pular"
+    },
+    "bombas": {
+      "name": "Bombas",
+      "kind": "habilidade",
+      "icon": "bomba",
+      "description": "Abrem rochas rachadas. Afaste-se!",
+      "ability": "bomba"
+    },
+    "nadadeiras": {
+      "name": "Nadadeiras",
+      "kind": "habilidade",
+      "icon": "nadadeira",
+      "description": "Agora dá pra nadar em água funda.",
+      "trait": "nadar"
+    },
+    "botas": {
+      "name": "Botas",
+      "kind": "habilidade",
+      "icon": "bota",
+      "description": "Corra e despedace cristais.",
+      "ability": "correr"
+    }
+  },
+  "npcs": {
+    "vovo": {
+      "name": "Vovó",
+      "char": "v",
+      "look": {
+        "style": "acro",
+        "body": "#e8c040",
+        "bodyD": "#a8801a",
+        "trim": "#fff4c0",
+        "skin": "#f1c08e",
+        "hair": "#f4f4fc",
+        "dark": "#4a3a6a"
+      },
+      "dialogue": [
+        "Você acordou! O mar te trouxe até aqui.",
+        "Tem um baú ali no canto. Vai precisar dele."
+      ],
+      "stages": [
+        {
+          "needs": "pena",
+          "dialogue": [
+            "Uma pena! O buraco a leste não segura mais você."
+          ]
+        },
+        {
+          "needs": "bombas",
+          "dialogue": [
+            "Cuidado com isso! As rochas rachadas ao sul nunca abriram pra ninguém."
+          ]
+        },
+        {
+          "needs": "nadadeiras",
+          "dialogue": [
+            "O lago tem uma margem do outro lado, a leste."
+          ]
+        },
+        {
+          "needs": "botas",
+          "dialogue": [
+            "O guarda gosta de quem tem botas."
+          ]
+        }
+      ]
+    },
+    "guarda": {
+      "name": "Guarda",
+      "char": "g",
+      "look": {
+        "style": "knight",
+        "body": "#3a5a9a",
+        "bodyD": "#243a6a",
+        "trim": "#c8d0e0",
+        "skin": "#c98f62",
+        "hair": "#5a5a6a",
+        "dark": "#3b2c2c",
+        "weapon": "#e6edf3"
+      },
+      "dialogue": [
+        "Atrás de mim só tem cristal.",
+        "Sem botas pra correr, ninguém passa."
+      ],
+      "stages": [
+        {
+          "needs": "botas",
+          "dialogue": [
+            "Belas botas! Corra contra o cristal com {ability}."
+          ],
+          "leaves": true
+        }
+      ]
+    }
+  },
+  "enemies": {
+    "slime": {
+      "name": "Gosma",
+      "char": "s",
+      "hp": 2,
+      "speed": 26,
+      "damage": 1,
+      "ai": "vagar",
+      "look": {
+        "style": "slime",
+        "body": "#8e4fc4",
+        "dark": "#5b2a86"
+      },
+      "drops": [
+        {
+          "item": "coracao",
+          "chance": 0.25
+        },
+        {
+          "item": "moeda",
+          "chance": 0.4
+        }
+      ]
+    },
+    "octorok": {
+      "name": "Polvo",
+      "char": "r",
+      "hp": 2,
+      "speed": 30,
+      "damage": 1,
+      "ai": "atirador",
+      "shotSpeed": 110,
+      "shootChance": 0.5,
+      "look": {
+        "style": "octorok",
+        "body": "#d0553a",
+        "dark": "#7a2a1a"
+      },
+      "drops": [
+        {
+          "item": "moeda",
+          "amount": 2,
+          "chance": 0.6
+        }
+      ]
+    },
+    "besouro": {
+      "name": "Besouro",
+      "char": "c",
+      "hp": 3,
+      "speed": 28,
+      "chaseSpeed": 42,
+      "range": 80,
+      "damage": 1,
+      "ai": "perseguir",
+      "look": {
+        "style": "besouro",
+        "body": "#9b3226",
+        "dark": "#4a1a16"
+      },
+      "drops": [
+        {
+          "item": "coracao",
+          "chance": 0.3
+        },
+        {
+          "item": "gema",
+          "chance": 0.2
+        },
+        {
+          "item": "moeda",
+          "chance": 0.3
+        }
+      ]
+    }
+  },
+  "rooms": {
+    "0,0": {
+      "name": "Praia",
+      "map": [
+        "################",
+        "#.P..}.........#",
+        "#....}...v.....#",
+        "#.$..}.........#",
+        "######..........",
+        "######..........",
+        "#..........s...#",
+        "#..,.......}}}.#",
+        "#......,...}$}.#",
+        "#..........}}}.#",
+        "#########%%#####"
+      ],
+      "signs": [],
+      "chests": [
+        {
+          "item": "espada"
+        },
+        {
+          "item": "pena"
+        }
+      ],
+      "ambience": {
+        "time": "amanhecer"
+      }
+    },
+    "1,0": {
+      "name": "Fenda",
+      "map": [
+        "################",
+        "#..._......T...#",
+        "#..._....$.....#",
+        "#..._..........#",
+        "...._..........#",
+        "...._..........#",
+        "#..._.....s....#",
+        "#..._..........#",
+        "#..._..T.......#",
+        "#..._..........#",
+        "################"
+      ],
+      "signs": [],
+      "chests": [
+        {
+          "item": "bombas"
+        }
+      ],
+      "ambience": {
+        "time": "dia"
+      }
+    },
+    "0,1": {
+      "name": "Lago",
+      "map": [
+        "#########..#####",
+        "#..............#",
+        "#.$......c.....#",
+        "#.........~~~~~#",
+        "#.........~~~~~~",
+        "#.........~~~~~~",
+        "#.........~~~~~#",
+        "#..............#",
+        "#....r.........#",
+        "#..............#",
+        "################"
+      ],
+      "signs": [],
+      "chests": [
+        {
+          "item": "nadadeiras"
+        }
+      ],
+      "ambience": {
+        "time": "tarde"
+      }
+    },
+    "1,1": {
+      "name": "Guarita",
+      "map": [
+        "################",
+        "#~~~.....##....#",
+        "#~~~..$..##....#",
+        "#~~~.....##....#",
+        "~~~~.....g§..*.#",
+        "~~~~.....##....#",
+        "#~~~.....##....#",
+        "#~~~.....##....#",
+        "#~~~.....##....#",
+        "#~~~.....##....#",
+        "################"
+      ],
+      "signs": [],
+      "chests": [
+        {
+          "item": "botas"
+        }
+      ],
+      "ambience": {
+        "time": "tarde"
+      }
+    }
+  }
+}

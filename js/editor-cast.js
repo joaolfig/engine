@@ -1,0 +1,622 @@
+// Tela "Personagens e itens" do editor: party, NPCs, inimigos e itens editados por formulário,
+// sem JSON. Mexe direto no projeto através de G.EditorAPI (definido em editor.js).
+(function () {
+  const A = () => G.EditorAPI;
+  const P = () => G.EditorAPI.project;
+  const esc = (s) => G.EditorAPI.esc(s);
+
+  const LOOK_DEF = {
+    style: 'knight', body: '#888888', bodyD: '#555555', trim: '#dddddd',
+    skin: '#f1c08e', hair: '#444444', dark: '#2a2a2a', weapon: '#e6edf3',
+  };
+  const ENEMY_DEF = { hp: 2, speed: 28, damage: 1, ai: 'vagar' };
+
+  // Nomes amigáveis do que a engine conhece pelo id.
+  const STYLE_NAMES = { knight: 'Cavaleiro (elmo)', acro: 'Ágil (cabelo solto)', urbano: 'Urbano (moletom e boné)', blob: 'Bolinha' };
+  const ENEMY_STYLE_NAMES = { slime: 'Gosma', octorok: 'Polvo (atira)', besouro: 'Besouro' };
+  const NPC_AI = { parado: 'Fica parado no lugar', vagar: 'Anda devagar pela sala' };
+  const ENEMY_AI = {
+    parado: 'Fica parado',
+    vagar: 'Anda à toa pela sala',
+    perseguir: 'Anda à toa e persegue a party quando ela chega perto',
+    atirador: 'Anda, para e atira pedras pra frente',
+  };
+  const COLORS = { body: 'Roupa', bodyD: 'Sombra da roupa', trim: 'Detalhes', skin: 'Pele', hair: 'Cabelo / elmo', dark: 'Pernas e contorno', weapon: 'Arma' };
+  const ENEMY_COLORS = { body: 'Cor principal', dark: 'Sombra' };
+  const PARAMS = {
+    duration: ['Duração', 'segundos'], height: ['Altura do pulo', 'pixels'], airSpeed: ['Velocidade no ar', 'vezes a normal'],
+    speed: ['Velocidade', ''], damage: ['Dano', 'meios corações'], cooldown: ['Espera entre usos', 'segundos'],
+    range: ['Alcance', 'segundos no ar'], radius: ['Tamanho da luz', 'pixels'],
+  };
+  const KINDS = {
+    cura: ['Cura', 'Quanto cura (em meios corações)'],
+    vida: ['Aumenta a vida máxima', 'Quanto aumenta (em meios corações)'],
+    chave: ['Chave (abre porta trancada)', null],
+    moeda: ['Dinheiro', 'Vale quantas moedas'],
+    colecionavel: ['Guardar no inventário', null],
+  };
+  const ICONS = { coracao: 'Coração', vida: 'Coração extra', chave: 'Chave', moeda: 'Moeda', gema: 'Gema', pocao: 'Poção', estrela: 'Estrela', pergaminho: 'Pergaminho' };
+  const ABIL_DESC = {
+    nenhuma: 'Sem habilidade: o botão de habilidade não faz nada com ele.',
+    quebrar: 'Quebra a rocha rachada que estiver na frente.',
+    pular: 'Pula por cima de buracos (dá pra guiar no ar).',
+    correr: 'Dispara pra frente bem rápido, derruba inimigos e para ao bater numa parede.',
+    lanterna: 'Liga e desliga uma luz forte em volta da party. Ilumina salas escuras (caverna, noite).',
+    bolha: 'Atira uma bolha que passa por cima de água e buracos e acerta inimigos.',
+  };
+  const RANDOM_COLORS = ['#c0483a', '#3e9c5c', '#4a7ad8', '#d89a2a', '#9a4ac0', '#2aa8a8', '#d8587a', '#6a6a7a'];
+
+  const TABS = [
+    ['party', 'Party (heróis)'],
+    ['npcs', 'NPCs'],
+    ['enemies', 'Inimigos'],
+    ['items', 'Itens'],
+  ];
+  let tab = 'party', sel = null, open = false, time = 0;
+  let previews = []; // canvases animados: { c, draw(b, t) }
+
+  // ---------- janela ----------
+  const root = document.createElement('div');
+  root.id = 'cast';
+  root.hidden = true;
+  root.innerHTML = `
+    <div class="cwin">
+      <div class="ctop">
+        <b data-pixel="2">Personagens e itens</b>
+        <div class="ctabs"></div>
+        <button class="cclose" title="Fechar (Esc)">✕ Fechar</button>
+      </div>
+      <div class="cbody">
+        <div class="cside"><div class="clist"></div><button class="cnew primary"></button></div>
+        <div class="cform"></div>
+      </div>
+    </div>`;
+  document.body.appendChild(root);
+  const $ = (s) => root.querySelector(s);
+  const form = $('.cform');
+  form.addEventListener('focusin', () => A().snapshot()); // cada campo editado vira um passo de desfazer
+
+  $('.cclose').onclick = close;
+  root.addEventListener('mousedown', (e) => { if (e.target === root) close(); });
+  addEventListener('keydown', (e) => {
+    if (!open) return;
+    if (e.key === 'Escape') { close(); return; }
+    if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key)) setTimeout(render, 0); // desfazer/refazer do editor
+  }, true);
+
+  function show(t, id) {
+    tab = t || tab; sel = id || null;
+    open = true; root.hidden = false;
+    render();
+    requestAnimationFrame(loop);
+  }
+  function close() {
+    open = false; root.hidden = true;
+    A().refreshAll();
+  }
+
+  function loop() {
+    if (!open) return;
+    time += 1 / 60;
+    for (const p of previews) {
+      if (!p.c.isConnected) continue;
+      const b = p.c.getContext('2d');
+      b.imageSmoothingEnabled = false;
+      b.clearRect(0, 0, p.c.width, p.c.height);
+      try { p.draw(b, time); } catch (e) { /* desenho incompleto enquanto edita */ }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- dados ----------
+  const group = () => (tab === 'party' ? 'characters' : tab);
+  function itemsAll() {
+    const out = {};
+    for (const id in G.ITEM_DEFAULTS) out[id] = Object.assign({}, G.ITEM_DEFAULTS[id], P().items[id]);
+    for (const id in P().items) if (!out[id]) out[id] = P().items[id];
+    return out;
+  }
+  function entries() {
+    if (tab === 'items') return itemsAll();
+    return P()[group()] || {};
+  }
+  function ids() {
+    const e = entries(), all = Object.keys(e);
+    if (tab !== 'party') return all;
+    const party = P().party.filter((id) => e[id]);
+    return party.concat(all.filter((id) => !party.includes(id)));
+  }
+  function slug(s) {
+    return (s || 'novo').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'novo';
+  }
+  function newId(name, taken) {
+    let id = slug(name), n = 2;
+    while (taken[id]) id = slug(name) + '-' + n++;
+    return id;
+  }
+  function usedChars(except) {
+    const u = new Set(Object.keys(G.Tiles).concat(Object.keys(G.BaseSpawns)));
+    for (const g of ['npcs', 'enemies']) for (const id in P()[g]) if (P()[g][id] !== except && P()[g][id].char) u.add(P()[g][id].char);
+    return u;
+  }
+  function freeChar() {
+    const u = usedChars();
+    for (const c of 'abcdeghijklmnpqrstuvwxyzACDEFHIJKLMNOQRUVWXYZ0123456789') if (!u.has(c)) return c;
+    return null;
+  }
+  function countOnMap(ch) {
+    let n = 0;
+    for (const k in P().rooms) for (const row of P().rooms[k].map) for (const c of row) if (c === ch) n++;
+    return n;
+  }
+  function floorAround(map, x, y) {
+    const count = {};
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const c = (map[y + dy] || '')[x + dx], t = c && G.Tiles[c];
+      if (t && t.ground && !t.solid && !t.water && !t.pit) count[c] = (count[c] || 0) + 1;
+    }
+    let best = '.', n = 0;
+    for (const c in count) if (count[c] > n) { best = c; n = count[c]; }
+    return best;
+  }
+  // Troca (ou apaga, se to=null) uma letra em todos os mapas.
+  function replaceOnMaps(from, to) {
+    for (const k in P().rooms) {
+      const r = P().rooms[k];
+      const orig = r.map.slice();
+      r.map = orig.map((row, y) => [...row].map((c, x) => (c === from ? (to || floorAround(orig, x, y)) : c)).join(''));
+    }
+  }
+  function commit(full) {
+    A().changed();
+    if (full) A().refreshAll();
+    renderList();
+  }
+
+  // ---------- desenho das prévias ----------
+  function lookOf(def) { return Object.assign({}, LOOK_DEF, def.look); }
+  const FACINGS = ['down', 'left', 'up', 'right'];
+  function drawPerson(def, x, y, facing) {
+    return (b, t) => {
+      const f = facing || FACINGS[Math.floor(t / 1.2) % 4];
+      G.shadow(b, x, y, 10);
+      G.drawLook(b, lookOf(def), x, y, { facing: f, frame: Math.floor(t * 4) % 2 });
+    };
+  }
+  function drawEnemy(def, x, y) {
+    let e = null;
+    return (b, t) => {
+      const d = Object.assign({}, ENEMY_DEF, def, { look: Object.assign({ style: 'slime' }, def.look) });
+      e = e || new G.Enemy(x, y, d);
+      e.def = d; e.x = x; e.y = y; e.t = t;
+      e.facing = FACINGS[Math.floor(t / 1.2) % 4];
+      e.dir = { x: 0, y: Math.floor(t * 4) % 2 ? 1 : 0 };
+      e.draw(b);
+    };
+  }
+  function drawItem(it, x, y) {
+    return (b) => { (G.ItemIcons[it.icon] || G.ItemIcons.estrela)(b, x, y, it.color); };
+  }
+  function previewFor(t, def, w, h, scale) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    c.style.width = w * scale + 'px'; c.style.height = h * scale + 'px';
+    const draw = t === 'items' ? drawItem(def, (w - 10) >> 1, (h - 10) >> 1)
+      : t === 'enemies' ? drawEnemy(def, w >> 1, h - 8)
+      : drawPerson(def, w >> 1, h - 3);
+    previews.push({ c, draw });
+    return c;
+  }
+
+  // ---------- lista ----------
+  function render() {
+    previews = [];
+    const tabs = $('.ctabs');
+    tabs.innerHTML = '';
+    for (const [k, label] of TABS) {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.className = k === tab ? 'on' : '';
+      b.onclick = () => { tab = k; sel = null; render(); };
+      tabs.appendChild(b);
+    }
+    $('.cnew').textContent = { party: '+ Novo herói', npcs: '+ Novo NPC', enemies: '+ Novo inimigo', items: '+ Novo item' }[tab];
+    $('.cnew').onclick = create;
+    const list = ids();
+    if (!sel || !entries()[sel]) sel = list[0] || null;
+    renderList();
+    renderForm();
+  }
+
+  function renderList() {
+    const box = $('.clist');
+    previews = previews.filter((p) => !box.contains(p.c));
+    box.innerHTML = '';
+    const e = entries();
+    for (const id of ids()) {
+      const def = e[id];
+      const b = document.createElement('button');
+      b.className = 'citem' + (id === sel ? ' sel' : '');
+      b.appendChild(previewFor(tab, def, tab === 'items' ? 14 : 20, 22, 2));
+      let sub = '';
+      if (tab === 'party') {
+        const i = P().party.indexOf(id);
+        sub = i >= 0 ? `${i + 1}º da party` : 'fora da party';
+      } else if (tab === 'npcs' || tab === 'enemies') {
+        const n = countOnMap(def.char);
+        sub = n ? `no mapa: ${n}` : 'não está no mapa';
+      } else sub = (KINDS[def.kind] || ['?'])[0];
+      b.insertAdjacentHTML('beforeend', `<span><b>${esc(def.name || id)}</b><small>${esc(sub)}</small></span>`);
+      b.onclick = () => { sel = id; render(); };
+      box.appendChild(b);
+    }
+    if (!box.children.length) box.innerHTML = '<p class="hint">Nada aqui ainda.</p>';
+  }
+
+  // ---------- criar / excluir ----------
+  function create() {
+    A().snapshot();
+    const p = P();
+    if (tab === 'party') {
+      const id = newId('heroi', p.characters);
+      const color = RANDOM_COLORS[Object.keys(p.characters).length % RANDOM_COLORS.length];
+      p.characters[id] = { name: 'Novo herói', role: '', speed: 60, damage: 1, ability: 'nenhuma', traits: [], look: Object.assign({}, LOOK_DEF, { style: 'acro', body: color }) };
+      if (p.party.length < 4) p.party.push(id);
+      sel = id;
+    } else if (tab === 'npcs' || tab === 'enemies') {
+      const ch = freeChar();
+      if (!ch) return alert('Acabaram as letras livres para o mapa.');
+      if (tab === 'npcs') {
+        const id = newId('npc', p.npcs);
+        p.npcs[id] = { name: 'Novo NPC', char: ch, ai: 'parado', look: Object.assign({}, LOOK_DEF, { style: 'urbano', body: '#4a7ad8' }), dialogue: ['Olá!'] };
+        sel = id;
+      } else {
+        const id = newId('inimigo', p.enemies);
+        p.enemies[id] = { name: 'Novo inimigo', char: ch, hp: 2, speed: 28, damage: 1, ai: 'vagar', look: { style: 'slime', body: '#4ab04a', dark: '#2a6a2a' }, drops: [{ item: 'coracao', chance: 0.25 }] };
+        sel = id;
+      }
+    } else {
+      const id = newId('item', itemsAll());
+      p.items[id] = { name: 'Novo item', kind: 'colecionavel', icon: 'estrela', color: '#ffd86b', description: '' };
+      sel = id;
+    }
+    commit(true);
+    render();
+  }
+
+  function remove(id) {
+    const p = P(), def = entries()[id];
+    if (tab === 'party') {
+      const left = p.party.filter((x) => x !== id && p.characters[x]);
+      if (!left.length) return alert('A party precisa de pelo menos um herói. Crie outro antes de excluir este.');
+      if (!confirm(`Excluir ${def.name}?`)) return;
+      A().snapshot();
+      p.party = left;
+      delete p.characters[id];
+    } else if (tab === 'npcs' || tab === 'enemies') {
+      const n = countOnMap(def.char);
+      if (!confirm(`Excluir ${def.name}?` + (n ? `\nEle também sai do mapa (${n} lugar${n > 1 ? 'es' : ''}).` : ''))) return;
+      A().snapshot();
+      replaceOnMaps(def.char, null);
+      delete p[tab][id];
+    } else {
+      if (G.ITEM_DEFAULTS[id]) {
+        if (!confirm(`Voltar "${def.name}" ao padrão da engine?`)) return;
+        A().snapshot();
+        delete p.items[id];
+      } else {
+        if (!confirm(`Excluir o item ${def.name}?\nBaús com ele passam a dar um Coração, e ele sai dos drops dos inimigos.`)) return;
+        A().snapshot();
+        delete p.items[id];
+        for (const k in p.rooms) for (const c of p.rooms[k].chests || []) if (c && c.item === id) c.item = 'coracao';
+        for (const k in p.enemies) if (p.enemies[k].drops) p.enemies[k].drops = p.enemies[k].drops.filter((d) => d.item !== id);
+      }
+    }
+    sel = null;
+    commit(true);
+    render();
+  }
+
+  // ---------- formulário ----------
+  function el(tag, props, kids) {
+    const e = document.createElement(tag);
+    Object.assign(e, props || {});
+    for (const k of kids || []) e.append(k);
+    return e;
+  }
+  function field(label, input, hint) {
+    const w = el('div', { className: 'cfield' });
+    w.append(el('label', { textContent: label }), input);
+    if (hint) w.append(el('div', { className: 'hint', innerHTML: hint }));
+    return w;
+  }
+  function text(obj, key, onChange, ph) {
+    const i = el('input', { value: obj[key] || '', placeholder: ph || '' });
+    i.oninput = () => { if (i.value) obj[key] = i.value; else delete obj[key]; (onChange || commit)(); };
+    return i;
+  }
+  function num(obj, key, def, min, max, step, onChange) {
+    const wrap = el('div', { className: 'cnum' });
+    const r = el('input', { type: 'range', min, max, step: step || 1, value: obj[key] ?? def });
+    const n = el('input', { type: 'number', min, max, step: step || 1, value: obj[key] ?? def });
+    const set = (v) => { obj[key] = +v; r.value = n.value = v; (onChange || commit)(); };
+    r.oninput = () => set(r.value);
+    n.onchange = () => set(Math.max(min, Math.min(max, +n.value || def)));
+    wrap.append(r, n);
+    return wrap;
+  }
+  function select(options, value, onChange) {
+    const s = el('select');
+    for (const k in options) s.add(new Option(options[k], k));
+    s.value = value;
+    s.onchange = () => onChange(s.value);
+    return s;
+  }
+  function section(title) { return el('h4', { textContent: title }); }
+
+  function renderForm() {
+    previews = previews.filter((p) => !form.contains(p.c));
+    form.innerHTML = '';
+    const def = sel && entries()[sel];
+    if (!def) { form.innerHTML = '<p class="hint">Clique em “+ Novo” para criar.</p>'; return; }
+    if (tab === 'party') formHero(def);
+    else if (tab === 'npcs') formNpc(def);
+    else if (tab === 'enemies') formEnemy(def);
+    else formItem(def);
+  }
+
+  function head(def, kind) {
+    const h = el('div', { className: 'chead' });
+    const big = el('div', { className: 'cbig' });
+    if (kind === 'items') big.append(previewFor(kind, def, 14, 14, 5));
+    else for (const f of (kind === 'enemies' ? [null] : FACINGS)) {
+      const c = document.createElement('canvas');
+      c.width = 22; c.height = 26; c.style.width = '66px'; c.style.height = '78px';
+      previews.push({ c, draw: kind === 'enemies' ? drawEnemy(def, 11, 18) : drawPerson(def, 11, 23, f) });
+      big.append(c);
+    }
+    const actions = el('div', { className: 'cact' });
+    if (kind === 'npcs' || kind === 'enemies') {
+      actions.append(el('button', { className: 'primary', textContent: '🖌 Pintar no mapa', title: 'Fecha esta janela com o pincel pronto', onclick: () => { close(); A().selectBrush(def.char); } }));
+    }
+    if (kind !== 'items') {
+      actions.append(el('button', { textContent: 'Duplicar', onclick: () => duplicate(def) }));
+    }
+    actions.append(el('button', {
+      className: 'danger',
+      textContent: kind === 'items' && G.ITEM_DEFAULTS[sel] ? 'Voltar ao padrão' : 'Excluir',
+      onclick: () => remove(sel),
+    }));
+    h.append(big, actions);
+    form.append(h);
+  }
+
+  function duplicate(def) {
+    A().snapshot();
+    const p = P(), g = group();
+    const copy = JSON.parse(JSON.stringify(def));
+    copy.name = (def.name || '') + ' (cópia)';
+    if (g !== 'characters') { copy.char = freeChar(); if (!copy.char) return alert('Acabaram as letras livres para o mapa.'); }
+    const id = newId(copy.name, p[g]);
+    p[g][id] = copy;
+    if (g === 'characters' && p.party.length < 4) p.party.push(id);
+    sel = id;
+    commit(true);
+    render();
+  }
+
+  function charField(def) {
+    const i = el('input', { value: def.char, maxLength: 1, style: 'width:48px;text-align:center;font-weight:700' });
+    const msg = el('span', { className: 'hint' });
+    i.onchange = () => {
+      const v = i.value;
+      if (v === def.char) return;
+      if (v.length !== 1 || /\s/.test(v)) { i.value = def.char; msg.textContent = 'Use um caractere só.'; return; }
+      if (usedChars(def).has(v)) { i.value = def.char; msg.textContent = `"${v}" já é usado por outro tile ou personagem.`; return; }
+      replaceOnMaps(def.char, v);
+      def.char = v;
+      msg.textContent = 'Trocado também no mapa ✓';
+      commit(true);
+    };
+    return field('Letra no mapa', el('div', { className: 'row' }, [i, msg]), 'É o que aparece no mapa do jogo. Normalmente não precisa mudar.');
+  }
+
+  function lookSection(def, colors, styles) {
+    def.look = def.look || {};
+    const L = def.look;
+    form.append(section('Aparência'));
+    form.append(field('Estilo do desenho', select(styles, L.style || Object.keys(styles)[0], (v) => { L.style = v; commit(); })));
+    const grid = el('div', { className: 'ccolors' });
+    for (const k in colors) {
+      const base = (L[k] || (tab === 'enemies' ? '#888888' : LOOK_DEF[k])).slice(0, 7);
+      const c = el('input', { type: 'color', value: base });
+      c.oninput = () => { L[k] = c.value; commit(); };
+      grid.append(el('label', {}, [c, el('span', { textContent: colors[k] })]));
+    }
+    form.append(grid);
+    const imgs = Object.keys(P().assets).filter((id) => P().assets[id].data.startsWith('data:image'));
+    const opts = { '': '(desenho da engine, com as cores acima)' };
+    for (const id of imgs) opts[id] = id;
+    form.append(field('Desenho próprio (sprite)', select(opts, L.sprite || '', (v) => { if (v) L.sprite = v; else delete L.sprite; commit(); G.Assets.load(P()); }),
+      imgs.length ? 'A folha de sprites tem 4 linhas (baixo, cima, esquerda, direita).' : 'Pra usar um desenho seu, primeiro adicione o PNG em <b>Assets</b> (painel da direita).'));
+  }
+
+  function formHero(c) {
+    head(c, 'party');
+    const p = P();
+    form.append(section('Quem é'));
+    form.append(field('Nome', text(c, 'name', () => commit())));
+    form.append(field('Papel', text(c, 'role', null, 'ex.: O Forte'), 'Aparece no menu de pausa, embaixo do nome.'));
+    const pos = { '-1': 'Fora da party (não aparece no jogo)' };
+    for (let i = 0; i < 4; i++) pos[i] = `${i + 1}º lugar${i === 0 ? ' (começa jogando com ele)' : ''}`;
+    form.append(field('Lugar na party', select(pos, String(p.party.indexOf(sel)), (v) => {
+      const i = +v, rest = p.party.filter((x) => x !== sel);
+      if (i < 0 && !rest.length) { alert('A party precisa de pelo menos um herói.'); return renderForm(); }
+      if (i >= 0) rest.splice(Math.min(i, rest.length), 0, sel);
+      const out = rest.length > 4 ? rest.filter((x, k) => k < 4) : rest;
+      if (rest.length > 4) alert(`A party tem no máximo 4. ${p.characters[rest[4]].name} saiu da party.`);
+      p.party = out;
+      commit(true); renderForm();
+    }), 'No jogo, as teclas 1 a 4 trocam de herói, na ordem desta lista.'));
+
+    form.append(section('Habilidade (botão de habilidade)'));
+    const ab = {};
+    for (const k in G.Abilities) ab[k] = k === 'nenhuma' ? 'Nenhuma' : G.Abilities[k].label;
+    const desc = el('div', { className: 'hint' });
+    const params = el('div', { className: 'cparams' });
+    const showAb = () => {
+      const a = G.Abilities[c.ability] || G.Abilities.nenhuma;
+      desc.textContent = ABIL_DESC[c.ability] || a.description;
+      params.innerHTML = '';
+      c.params = c.params || {};
+      for (const k in a.params) {
+        const [label, unit] = PARAMS[k] || [k, ''];
+        const i = el('input', { type: 'number', step: 'any', value: c.params[k] ?? '', placeholder: a.params[k] });
+        i.oninput = () => { if (i.value === '') delete c.params[k]; else c.params[k] = +i.value; if (!Object.keys(c.params).length) delete c.params; commit(); };
+        params.append(el('label', {}, [el('span', { textContent: label + (unit ? ` (${unit})` : '') }), i]));
+      }
+      if (Object.keys(a.params).length) params.prepend(el('div', { className: 'hint', textContent: 'Ajustes finos (deixe vazio para usar o padrão, que aparece em cinza):' }));
+    };
+    form.append(field('Habilidade', select(ab, c.ability || 'nenhuma', (v) => { c.ability = v; delete c.params; showAb(); commit(); })));
+    form.append(desc, params);
+    showAb();
+
+    form.append(section('Jeitos dele'));
+    c.traits = c.traits || [];
+    for (const k in G.Traits) {
+      const cb = el('input', { type: 'checkbox', checked: c.traits.includes(k) });
+      cb.onchange = () => { c.traits = cb.checked ? c.traits.concat(k) : c.traits.filter((t) => t !== k); commit(); renderForm(); };
+      form.append(el('label', { className: 'ccheck' }, [cb, el('span', { textContent: G.Traits[k] })]));
+    }
+    form.append(section('Números'));
+    form.append(field('Velocidade andando', num(c, 'speed', 64, 30, 120), 'Uns 60 é o normal. Mais alto, mais rápido.'));
+    form.append(field('Dano do ataque', num(c, 'damage', 1, 1, 6), 'Quanto tira da vida dos inimigos por golpe.'));
+    if (c.traits.includes('nadar')) form.append(field('Velocidade nadando', num(c, 'swimSpeed', 1, 0.3, 2, 0.1), '1 = igual a andar.'));
+    lookSection(c, COLORS, STYLE_NAMES);
+  }
+
+  function formNpc(n) {
+    head(n, 'npcs');
+    form.append(section('Quem é'));
+    form.append(field('Nome', text(n, 'name', () => commit()), 'Aparece numa plaquinha em cima da caixa de fala.'));
+    form.append(field('Comportamento', select(NPC_AI, n.ai || 'parado', (v) => { n.ai = v; commit(); })));
+    form.append(charField(n));
+
+    form.append(section('O que ele fala'));
+    form.append(el('div', { className: 'hint', innerHTML: 'Cada caixa é uma página (o jogador aperta o botão pra passar). Texto comprido vira várias páginas sozinho.<br>Escreva <code>{attack}</code> ou <code>{ability}</code> pra mostrar o botão que o jogador usa.' }));
+    if (!Array.isArray(n.dialogue)) n.dialogue = n.dialogue ? [n.dialogue] : [];
+    const pages = el('div', { className: 'cpages' });
+    const draw = () => {
+      pages.innerHTML = '';
+      n.dialogue.forEach((t, i) => {
+        const ta = el('textarea', { value: t, rows: 2, placeholder: 'Escreva a fala aqui' });
+        ta.oninput = () => { n.dialogue[i] = ta.value; commit(); };
+        const mv = (d) => { A().snapshot(); const j = i + d; [n.dialogue[i], n.dialogue[j]] = [n.dialogue[j], n.dialogue[i]]; commit(); draw(); };
+        const btns = el('div', { className: 'cpgbtn' }, [
+          el('button', { textContent: '↑', title: 'Subir', disabled: i === 0, onclick: () => mv(-1) }),
+          el('button', { textContent: '↓', title: 'Descer', disabled: i === n.dialogue.length - 1, onclick: () => mv(1) }),
+          el('button', { textContent: '✕', title: 'Apagar página', onclick: () => { A().snapshot(); n.dialogue.splice(i, 1); commit(); draw(); } }),
+        ]);
+        pages.append(el('div', { className: 'cpage' }, [el('span', { className: 'cpn', textContent: `Página ${i + 1}` }), ta, btns]));
+      });
+    };
+    draw();
+    form.append(pages, el('button', { textContent: '+ Página', onclick: () => { A().snapshot(); n.dialogue.push(''); commit(); draw(); pages.lastChild.querySelector('textarea').focus(); } }));
+    lookSection(n, COLORS, STYLE_NAMES);
+  }
+
+  function formEnemy(e) {
+    head(e, 'enemies');
+    form.append(section('Quem é'));
+    form.append(field('Nome', text(e, 'name', () => commit())));
+    form.append(charField(e));
+    const extra = el('div');
+    const showAi = () => {
+      extra.innerHTML = '';
+      if (e.ai === 'perseguir') {
+        extra.append(field('Distância que ele enxerga a party', num(e, 'range', 80, 30, 200), 'Em pixels. Um tile tem 16.'));
+        extra.append(field('Velocidade perseguindo', num(e, 'chaseSpeed', Math.round((e.speed || 28) * 1.4), 10, 120)));
+      }
+      if (e.ai === 'atirador') {
+        extra.append(field('Velocidade da pedra', num(e, 'shotSpeed', 110, 40, 250)));
+        const o = { v: Math.round((e.shootChance ?? 0.5) * 100) };
+        extra.append(field('Chance de atirar quando para (%)', num(o, 'v', 50, 0, 100, 5, () => { e.shootChance = o.v / 100; commit(); })));
+      }
+    };
+    form.append(field('Comportamento', select(ENEMY_AI, e.ai || 'vagar', (v) => { e.ai = v; showAi(); commit(); })), extra);
+    showAi();
+    form.append(section('Números'));
+    form.append(field('Vida', num(e, 'hp', 2, 1, 20), 'Quantos golpes de dano 1 ele aguenta.'));
+    form.append(field('Velocidade', num(e, 'speed', 28, 0, 100)));
+    form.append(field('Dano no jogador', num(e, 'damage', 1, 1, 8), 'Em meios corações.'));
+
+    form.append(section('O que ele deixa cair'));
+    form.append(el('div', { className: 'hint', textContent: 'Quando é derrotado, sorteia no máximo uma coisa desta lista.' }));
+    if (!e.drops) e.drops = [];
+    const box = el('div', { className: 'cdrops' });
+    const items = itemsAll();
+    const itemOpts = {};
+    for (const id in items) itemOpts[id] = items[id].name;
+    const draw = () => {
+      box.innerHTML = '';
+      let sum = 0;
+      e.drops.forEach((d, i) => {
+        sum += d.chance || 0;
+        const pct = { v: Math.round((d.chance || 0) * 100) };
+        const ch = el('input', { type: 'number', min: 0, max: 100, value: pct.v });
+        ch.onchange = () => { d.chance = Math.max(0, Math.min(100, +ch.value || 0)) / 100; commit(); draw(); };
+        const q = el('input', { type: 'number', min: 1, value: d.amount || 1 });
+        q.onchange = () => { const v = Math.max(1, +q.value || 1); if (v === 1) delete d.amount; else d.amount = v; commit(); };
+        box.append(el('div', { className: 'cdrop' }, [
+          select(itemOpts, d.item, (v) => { d.item = v; commit(); }),
+          el('label', {}, [el('span', { textContent: 'qtd' }), q]),
+          el('label', {}, [el('span', { textContent: 'chance %' }), ch]),
+          el('button', { textContent: '✕', title: 'Tirar da lista', onclick: () => { A().snapshot(); e.drops.splice(i, 1); commit(); draw(); } }),
+        ]));
+      });
+      const none = Math.round((1 - sum) * 100);
+      box.append(el('div', { className: none < 0 ? 'hint bad' : 'hint', textContent: none < 0 ? `As chances somam mais de 100% (${100 - none}%). Diminua alguma.` : `Não deixa nada: ${none}% das vezes.` }));
+    };
+    draw();
+    form.append(box, el('button', { textContent: '+ Coisa que pode cair', onclick: () => { A().snapshot(); e.drops.push({ item: 'moeda', chance: 0.2 }); commit(); draw(); } }));
+    lookSection(e, ENEMY_COLORS, ENEMY_STYLE_NAMES);
+  }
+
+  function formItem(view) {
+    // itens da engine só passam a existir no projeto quando o designer muda algo neles
+    const p = P(), id = sel;
+    const it = () => (p.items[id] = p.items[id] || Object.assign({}, G.ITEM_DEFAULTS[id]));
+    head(view, 'items');
+    if (G.ITEM_DEFAULTS[id]) form.append(el('div', { className: 'hint', textContent: 'Item que já vem com a engine. Dá pra mudar o nome, o ícone e a cor.' }));
+    const proxy = new Proxy({}, { get: (o, k) => view[k], set: (o, k, v) => { it()[k] = v; view[k] = v; return true; }, deleteProperty: (o, k) => { delete it()[k]; delete view[k]; return true; } });
+    form.append(field('Nome', text(proxy, 'name', () => commit())));
+    const amt = el('div');
+    const showKind = () => {
+      amt.innerHTML = '';
+      const lab = (KINDS[view.kind] || [])[1];
+      if (lab) amt.append(field(lab, num(proxy, 'amount', 1, 1, 99)));
+    };
+    const kinds = {};
+    for (const k in KINDS) kinds[k] = KINDS[k][0];
+    form.append(field('O que ele faz', select(kinds, view.kind || 'colecionavel', (v) => { proxy.kind = v; showKind(); commit(); })), amt);
+    showKind();
+    form.append(section('Ícone'));
+    const grid = el('div', { className: 'cicons' });
+    for (const k in G.ItemIcons) {
+      if (!ICONS[k]) continue;
+      const b = el('button', { title: ICONS[k], className: (view.icon || 'estrela') === k ? 'sel' : '' });
+      b.append(previewFor('items', { icon: k, get color() { return view.color; } }, 12, 12, 3));
+      b.onclick = () => { A().snapshot(); proxy.icon = k; commit(); renderForm(); };
+      grid.append(b);
+    }
+    form.append(grid);
+    const col = el('input', { type: 'color', value: (view.color || '#ffd86b').slice(0, 7) });
+    col.oninput = () => { proxy.color = col.value; commit(); };
+    form.append(field('Cor do ícone', col, 'Muda a cor da chave, gema, poção, estrela e pergaminho.'));
+    const ta = el('textarea', { value: view.description || '', rows: 2, placeholder: 'ex.: Abre a porta do porão.' });
+    ta.oninput = () => { if (ta.value) proxy.description = ta.value; else delete proxy.description; commit(); };
+    form.append(field('Descrição (aparece no menu de itens)', ta));
+  }
+
+  G.CastEditor = { show };
+})();

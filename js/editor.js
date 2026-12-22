@@ -736,6 +736,7 @@ ${codes.map((c) => '<script>\n' + safe(c) + '\n<\/script>').join('\n')}
   $('#btnSaveAs').onclick = () => save(true);
   $('#btnExport').onclick = exportGame;
   $('#btnPlay').onclick = playtest;
+  $('#btnCast').onclick = $('#btnCast2').onclick = () => G.CastEditor.show();
   $('#file').onchange = (e) => {
     const f = e.target.files[0];
     if (!f) return;
@@ -764,7 +765,11 @@ ${codes.map((c) => '<script>\n' + safe(c) + '\n<\/script>').join('\n')}
     try {
       const v = JSON.parse($('#adv').value);
       snapshot();
-      Object.assign(project, v);
+      // substitui (não mistura): o que foi apagado do JSON some do projeto
+      for (const k of ['settings', 'party', 'characters', 'npcs', 'enemies', 'items']) {
+        if (k in v) project[k] = v[k]; else if (k !== 'settings') project[k] = k === 'party' ? [] : {};
+      }
+      normalize(project);
       changed(); refreshAll();
       $('#advMsg').textContent = 'Aplicado ✓';
     } catch (err) { $('#advMsg').textContent = 'JSON inválido: ' + err.message; }
@@ -839,5 +844,11 @@ ${codes.map((c) => '<script>\n' + safe(c) + '\n<\/script>').join('\n')}
     $('#welcome').hidden = false;
     requestAnimationFrame(frame);
   }
+  // Usado pela tela "Personagens e itens" (editor-cast.js).
+  G.EditorAPI = {
+    get project() { return project; },
+    snapshot, changed, refreshAll, esc, selectBrush,
+    TILE: T,
+  };
   init();
 })();

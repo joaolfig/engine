@@ -116,7 +116,16 @@ páginas de 3 linhas sozinho, e a seta ▼ mostra que tem mais.
 
 - **Placas `S`:** escreva o texto no editor. Pra forçar uma página nova, coloque uma linha só com `---`.
 - **`{attack}`, `{ability}`, `{wheel}`…** viram o nome da tecla ou botão que o jogador está usando.
-- **NPCs:** personagens que falam, com uma placa de nome em cima da caixa. Crie em `npcs`, no JSON avançado:
+- **NPCs:** personagens que falam, com uma placa de nome em cima da caixa. No editor, clique em **👥 Personagens e itens**, aba **NPCs**:
+  - **+ Novo NPC** cria um NPC.
+  - Escreva as falas, uma caixa por página.
+  - Escolha a aparência.
+  - Clique em **🖌 Pintar no mapa**.
+  - **Excluir** tira o NPC do projeto e do mapa.
+
+A mesma janela edita a **party** (habilidade, lugar na party, velocidade, cores), os **inimigos** (vida, comportamento, o que deixam cair) e os **itens**.
+
+Pra quem programa, o mesmo fica em `npcs` no JSON avançado:
 
 ```json
 "npcs": {

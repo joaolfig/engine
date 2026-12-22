@@ -81,8 +81,56 @@
     header h1 { line-height: 0; }
     h2 { line-height: 0; margin: 16px 0 8px; }
     main { gap: 0; }
+    #cast { position: fixed; inset: 0; background: rgba(10,8,16,.78); display: flex; align-items: center; justify-content: center; z-index: 9; }
+    #cast[hidden] { display: none; }
+    #cast .cwin { width: min(1000px, 96vw); height: min(720px, 94vh); background: var(--panel); border: 2px solid #4a4370; border-radius: 6px; display: flex; flex-direction: column; box-shadow: 0 10px 40px #000a; }
+    #cast .ctop { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+    #cast .ctop > b { color: var(--acc); line-height: 0; }
+    #cast .ctabs { display: flex; gap: 4px; flex: 1; }
+    #cast .ctabs button { padding: 6px 12px; }
+    #cast .ctabs button.on { background: var(--acc); color: #1b1726; border-color: var(--acc); font-weight: 600; }
+    #cast .cbody { display: grid; grid-template-columns: 240px 1fr; flex: 1; min-height: 0; }
+    #cast .cside { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+    #cast .clist { flex: 1; overflow: auto; padding: 8px; display: grid; gap: 4px; align-content: start; }
+    #cast .cnew { margin: 8px; padding: 8px; }
+    #cast .citem { display: flex; gap: 8px; align-items: center; text-align: left; background: transparent; border-color: transparent; padding: 4px 6px; }
+    #cast .citem.sel { background: #2a2540; border-color: var(--acc); }
+    #cast .citem canvas, #cast canvas { image-rendering: pixelated; flex: none; }
+    #cast .citem span { display: flex; flex-direction: column; min-width: 0; }
+    #cast .citem small { color: var(--mut); }
+    #cast .cform { overflow: auto; padding: 12px 18px 30px; }
+    #cast .chead { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; background: #17141f; border-radius: 6px; padding: 8px 10px; }
+    #cast .cbig { display: flex; gap: 4px; }
+    #cast .cact { display: flex; gap: 6px; flex-wrap: wrap; }
+    #cast button.danger:hover { border-color: var(--bad); color: var(--bad); }
+    #cast h4 { color: var(--acc); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin: 18px 0 4px; border-bottom: 1px solid var(--line); padding-bottom: 3px; }
+    #cast .cfield { margin: 8px 0; }
+    #cast .cfield > label { margin: 0 0 3px; color: var(--text); font-size: 13px; }
+    #cast .cfield input:not([type]), #cast .cfield select, #cast textarea { width: 100%; max-width: 480px; }
+    #cast .cfield .hint { margin: 3px 0 0; }
+    #cast .hint.bad { color: var(--bad); }
+    #cast .cnum { display: flex; gap: 8px; align-items: center; max-width: 480px; }
+    #cast .cnum input[type=range] { flex: 1; accent-color: var(--acc); padding: 0; }
+    #cast .cnum input[type=number] { width: 70px; }
+    #cast .cparams { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; max-width: 640px; }
+    #cast .cparams label, #cast .cdrop label { display: flex; flex-direction: column; margin: 0; }
+    #cast .cparams .hint { grid-column: 1 / -1; }
+    #cast .ccheck { display: flex; gap: 8px; align-items: center; color: var(--text); font-size: 13px; margin: 4px 0; }
+    #cast .ccolors { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; max-width: 640px; }
+    #cast .ccolors label { display: flex; align-items: center; gap: 6px; color: var(--text); margin: 0; }
+    #cast input[type=color] { width: 34px; height: 26px; padding: 1px; }
+    #cast .cpages { display: grid; gap: 6px; margin: 8px 0; max-width: 640px; }
+    #cast .cpage { display: grid; grid-template-columns: 70px 1fr auto; gap: 6px; align-items: start; }
+    #cast .cpn { color: var(--mut); font-size: 12px; padding-top: 6px; }
+    #cast .cpgbtn { display: flex; gap: 2px; }
+    #cast .cpgbtn button { padding: 2px 7px; }
+    #cast .cdrops { display: grid; gap: 6px; margin: 8px 0; max-width: 640px; }
+    #cast .cdrop { display: grid; grid-template-columns: 1fr 70px 90px auto; gap: 6px; align-items: end; }
+    #cast .cicons { display: flex; gap: 4px; flex-wrap: wrap; }
+    #cast .cicons button { padding: 4px; }
+    #cast .cicons button.sel { border-color: var(--acc); background: #2a2540; }
   </style>
-  <link rel="stylesheet" href="css/jrpg.css?v=20261222-162958">
+  <link rel="stylesheet" href="css/jrpg.css?v=20261222-183200">
 </head>
 <body>
   <header>
@@ -93,6 +141,7 @@
     <button id="btnSave" title="Ctrl+S">Salvar</button>
     <button id="btnSaveAs">Salvar como…</button>
     <button id="btnExport" title="Gera um .html com engine + jogo, jogável offline">Exportar jogo</button>
+    <button id="btnCast" title="Party, NPCs, inimigos e itens">👥 Personagens e itens</button>
     <button id="btnUndo" title="Ctrl+Z">↶</button>
     <button id="btnRedo" title="Ctrl+Y">↷</button>
     <label style="display:flex;align-items:center;gap:4px;margin:0"><input type="checkbox" id="fromHere"> começar nesta sala</label>
@@ -113,6 +162,7 @@
       <h2 data-pixel="2">Terreno</h2>
       <div class="pal" id="palTiles"></div>
       <h2 data-pixel="2">Objetos e inimigos</h2>
+      <button id="btnCast2" style="width:100%;margin-bottom:6px">👥 Criar e editar NPCs, inimigos…</button>
       <div class="pal" id="palSpawns"></div>
     </aside>
     <section>
@@ -172,7 +222,8 @@
         <div id="controls"></div>
       </details>
       <details>
-        <summary>Personagens, NPCs, inimigos, itens e party (JSON)</summary>
+        <summary>Avançado: JSON (para programação)</summary>
+        <p class="hint">Pra editar personagens, NPCs, inimigos e itens sem código, use <b>👥 Personagens e itens</b> lá em cima.</p>
         <textarea id="adv" spellcheck="false"></textarea>
         <div class="row"><button id="btnApply">Aplicar</button><span id="advMsg" style="color:var(--mut)"></span></div>
       </details>
@@ -183,23 +234,24 @@
     </aside>
   </main>
 
-  <script src="js/engine/core.js?v=20261222-162958"></script>
-  <script src="js/engine/font.js?v=20261222-162958"></script>
-  <script src="js/engine/ui.js?v=20261222-162958"></script>
-  <script src="js/engine/input.js?v=20261222-162958"></script>
-  <script src="js/engine/audio.js?v=20261222-162958"></script>
-  <script src="js/engine/assets.js?v=20261222-162958"></script>
-  <script src="js/engine/tiles.js?v=20261222-162958"></script>
-  <script src="js/engine/tiles-urban.js?v=20261222-162958"></script>
-  <script src="js/engine/physics.js?v=20261222-162958"></script>
-  <script src="js/engine/world.js?v=20261222-162958"></script>
-  <script src="js/engine/ambience.js?v=20261222-162958"></script>
-  <script src="js/game/characters.js?v=20261222-162958"></script>
-  <script src="js/game/abilities.js?v=20261222-162958"></script>
-  <script src="js/game/party.js?v=20261222-162958"></script>
-  <script src="js/game/entities.js?v=20261222-162958"></script>
-  <script src="js/engine/project.js?v=20261222-162958"></script>
-  <script src="js/editor.js?v=20261222-162958"></script>
-  <script src="js/site-pixel.js?v=20261222-162958"></script>
+  <script src="js/engine/core.js?v=20261222-183200"></script>
+  <script src="js/engine/font.js?v=20261222-183200"></script>
+  <script src="js/engine/ui.js?v=20261222-183200"></script>
+  <script src="js/engine/input.js?v=20261222-183200"></script>
+  <script src="js/engine/audio.js?v=20261222-183200"></script>
+  <script src="js/engine/assets.js?v=20261222-183200"></script>
+  <script src="js/engine/tiles.js?v=20261222-183200"></script>
+  <script src="js/engine/tiles-urban.js?v=20261222-183200"></script>
+  <script src="js/engine/physics.js?v=20261222-183200"></script>
+  <script src="js/engine/world.js?v=20261222-183200"></script>
+  <script src="js/engine/ambience.js?v=20261222-183200"></script>
+  <script src="js/game/characters.js?v=20261222-183200"></script>
+  <script src="js/game/abilities.js?v=20261222-183200"></script>
+  <script src="js/game/party.js?v=20261222-183200"></script>
+  <script src="js/game/entities.js?v=20261222-183200"></script>
+  <script src="js/engine/project.js?v=20261222-183200"></script>
+  <script src="js/editor.js?v=20261222-183200"></script>
+  <script src="js/editor-cast.js?v=20261222-183200"></script>
+  <script src="js/site-pixel.js?v=20261222-183200"></script>
 </body>
 </html>

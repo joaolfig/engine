@@ -433,19 +433,33 @@
         const pt = this.trail[Math.min(k * FOLLOW_GAP, this.trail.length - 1)] || { x: this.x, y: this.y, f: this.facing };
         const id = this.ids[i];
         const t = room.tile(Math.floor(pt.x / T), Math.floor(pt.y / T));
-        const frame = this.moving ? Math.floor(this.walkT * 8 + k) % 2 : 0;
+        const frame = this.moving ? Math.floor(this.walkT * 8 + k) % 4 : 0;
         list.push({
           y: pt.y - 0.01 * k,
           draw: (b) => {
             const swim = !!(t && t.water);
             const z = t && t.pit ? 6 : 0;
             if (!swim) G.shadow(b, pt.x, pt.y + FOOT, 10);
-            G.drawChar(b, id, pt.x, pt.y + FOOT, { facing: pt.f, frame, z, swim });
+            G.drawChar(b, id, pt.x, pt.y + FOOT, { facing: pt.f, frame, z, swim, pose: swim ? 'swim' : this.moving ? 'walk' : 'idle' });
             if (swim) G.ripple(b, pt.x, pt.y + FOOT, this.game.time);
           },
         });
       }
       list.push({ y: this.y, draw: (b) => this.drawLeader(b, room) });
+    }
+
+    // Pose do desenho (characters.js): o que o líder está fazendo agora.
+    pose(swim) {
+      const moving = this.moving;
+      if (this.spinT > 0) return { pose: 'spin', p: 1 };
+      if (this.attackT > 0) return { pose: 'attack', p: 1 - this.attackT / this.attackDur };
+      if (this.charge != null) return { pose: 'charge', p: 1, moving };
+      if (this.carry) return { pose: 'carry', moving };
+      if (this.z > 0) return { pose: 'jump' };
+      if (swim) return { pose: 'swim' };
+      if (this.shield) return { pose: 'shield', moving };
+      if (this.pushT > 0) return { pose: 'push' };
+      return { pose: moving ? 'walk' : 'idle' };
     }
 
     drawLeader(b, room) {
@@ -468,8 +482,8 @@
       if (this.attackT > 0 && up) this.drawSlash(b);
       G.drawChar(b, this.id, this.x, y, {
         facing: this.facing,
-        frame: this.moving ? Math.floor(this.walkT * 8) % 2 : 0,
-        z: this.z, swim,
+        frame: this.moving || this.pushT > 0 ? Math.floor(this.walkT * 8) % 4 : 0,
+        z: this.z, swim, ...this.pose(swim),
       });
       if (swim) G.ripple(b, this.x, y, this.game.time);
       if (this.attackT > 0 && !up) this.drawSlash(b);

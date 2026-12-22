@@ -162,7 +162,7 @@
     draw(b) {
       const moving = this.dir.x || this.dir.y;
       G.shadow(b, this.x, this.y + 3, 10);
-      G.drawLook(b, this.def.look, this.x, this.y + 3, { facing: this.facing, frame: moving ? Math.floor(this.t * 6) % 2 : 0 });
+      G.drawLook(b, this.def.look, this.x, this.y + 3, { facing: this.facing, frame: moving ? Math.floor(this.t * 7) % 4 : 0, pose: moving ? 'walk' : 'idle' });
     }
   }
 

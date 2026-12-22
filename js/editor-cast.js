@@ -190,7 +190,7 @@
     return (b, t) => {
       const f = facing || FACINGS[Math.floor(t / 1.2) % 4];
       G.shadow(b, x, y, 10);
-      G.drawLook(b, lookOf(def), x, y, { facing: f, frame: Math.floor(t * 4) % 2 });
+      G.drawLook(b, lookOf(def), x, y, { facing: f, frame: Math.floor(t * 7) % 4, pose: 'walk' });
     };
   }
   function drawEnemy(def, x, y) {

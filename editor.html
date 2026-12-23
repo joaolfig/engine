@@ -137,7 +137,7 @@
     #cast .cicons button { padding: 4px; }
     #cast .cicons button.sel { border-color: var(--acc); background: #2a2540; }
   </style>
-  <link rel="stylesheet" href="css/jrpg.css?v=20261222-211117">
+  <link rel="stylesheet" href="css/jrpg.css?v=20261222-211450">
 </head>
 <body>
   <header>
@@ -211,7 +211,7 @@
       <details id="assetBox">
         <summary>Assets: imagens, sons e música</summary>
         <p class="hint">Os arquivos ficam <b>dentro</b> do .json do jogo (nada vai pra internet). Imagens: PNG. Sons: WAV/MP3/OGG. Prefira arquivos pequenos: música em OGG/MP3 curto em loop.</p>
-        <div class="row"><button id="btnAddAsset">+ Adicionar arquivos…</button><input type="file" id="assetFile" multiple accept="image/png,image/gif,image/webp,audio/*" hidden></div>
+        <div class="row"><button id="btnAddAsset">+ Adicionar arquivos…</button><button id="btnExportAssets" title="Baixa um .zip com os desenhos e sons do jogo em PNG e WAV, no formato que a engine lê de volta">⬇ Exportar assets (.zip)</button><input type="file" id="assetFile" multiple accept="image/png,image/gif,image/webp,audio/*" hidden></div>
         <div id="assets"></div>
         <h3>Sprites</h3>
         <p class="hint">Folha de sprites: 4 linhas (baixo, cima, esquerda, direita) × quadros de caminhada. Tamanho do quadro: 16×16 por padrão.</p>
@@ -241,27 +241,28 @@
     </aside>
   </main>
 
-  <script src="js/engine/core.js?v=20261222-211117"></script>
-  <script src="js/engine/font.js?v=20261222-211117"></script>
-  <script src="js/engine/ui.js?v=20261222-211117"></script>
-  <script src="js/engine/input.js?v=20261222-211117"></script>
-  <script src="js/engine/audio.js?v=20261222-211117"></script>
-  <script src="js/engine/assets.js?v=20261222-211117"></script>
-  <script src="js/engine/tiles.js?v=20261222-211117"></script>
-  <script src="js/engine/tiles-urban.js?v=20261222-211117"></script>
-  <script src="js/engine/physics.js?v=20261222-211117"></script>
-  <script src="js/engine/world.js?v=20261222-211117"></script>
-  <script src="js/engine/ambience.js?v=20261222-211117"></script>
-  <script src="js/game/characters.js?v=20261222-211117"></script>
-  <script src="js/game/abilities.js?v=20261222-211117"></script>
-  <script src="js/game/party.js?v=20261222-211117"></script>
-  <script src="js/game/entities.js?v=20261222-211117"></script>
-  <script src="js/game/mecanicas.js?v=20261222-211117"></script>
-  <script src="js/game/progresso.js?v=20261222-211117"></script>
-  <script src="js/game/eventos.js?v=20261222-211117"></script>
-  <script src="js/engine/project.js?v=20261222-211117"></script>
-  <script src="js/editor.js?v=20261222-211117"></script>
-  <script src="js/editor-cast.js?v=20261222-211117"></script>
-  <script src="js/site-pixel.js?v=20261222-211117"></script>
+  <script src="js/engine/core.js?v=20261222-211450"></script>
+  <script src="js/engine/font.js?v=20261222-211450"></script>
+  <script src="js/engine/ui.js?v=20261222-211450"></script>
+  <script src="js/engine/input.js?v=20261222-211450"></script>
+  <script src="js/engine/audio.js?v=20261222-211450"></script>
+  <script src="js/engine/assets.js?v=20261222-211450"></script>
+  <script src="js/engine/tiles.js?v=20261222-211450"></script>
+  <script src="js/engine/tiles-urban.js?v=20261222-211450"></script>
+  <script src="js/engine/physics.js?v=20261222-211450"></script>
+  <script src="js/engine/world.js?v=20261222-211450"></script>
+  <script src="js/engine/ambience.js?v=20261222-211450"></script>
+  <script src="js/game/characters.js?v=20261222-211450"></script>
+  <script src="js/game/abilities.js?v=20261222-211450"></script>
+  <script src="js/game/party.js?v=20261222-211450"></script>
+  <script src="js/game/entities.js?v=20261222-211450"></script>
+  <script src="js/game/mecanicas.js?v=20261222-211450"></script>
+  <script src="js/game/progresso.js?v=20261222-211450"></script>
+  <script src="js/game/eventos.js?v=20261222-211450"></script>
+  <script src="js/engine/project.js?v=20261222-211450"></script>
+  <script src="js/editor.js?v=20261222-211450"></script>
+  <script src="js/editor-cast.js?v=20261222-211450"></script>
+  <script src="js/editor-export.js?v=20261222-211450"></script>
+  <script src="js/site-pixel.js?v=20261222-211450"></script>
 </body>
 </html>

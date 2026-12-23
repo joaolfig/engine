@@ -480,6 +480,40 @@
     for (const id of imgs) opts[id] = id;
     form.append(field('Desenho próprio (sprite)', select(opts, L.sprite || '', (v) => { if (v) L.sprite = v; else delete L.sprite; commit(); G.Assets.load(P()); }),
       imgs.length ? 'A folha de sprites tem 4 linhas (baixo, cima, esquerda, direita).' : 'Pra usar um desenho seu, primeiro adicione o PNG em <b>Assets</b> (painel da direita).'));
+    if (L.sprite) {
+      const sz = el('div', { className: 'crow' });
+      const nf = (k, label, d) => {
+        const i = el('input', { type: 'number', min: 1, max: 64, value: L[k] || d, style: 'width:56px' });
+        i.onchange = () => { L[k] = Math.max(1, +i.value || d); commit(); };
+        sz.append(el('span', { textContent: label }), i);
+      };
+      nf('frameW', 'Quadro: largura', 16); nf('frameH', 'altura', 16); nf('frames', 'quadros por linha', 2);
+      form.append(sz);
+    }
+    spriteButtons(def);
+  }
+
+  // Exportar a folha de sprites (PNG no formato da engine) e importar de volta depois de editar.
+  function spriteButtons(def) {
+    if (!G.AssetExport) return;
+    const kind = group(), id = sel;
+    const file = el('input', { type: 'file', accept: 'image/png,image/gif,image/webp', hidden: true });
+    const msg = el('span', { className: 'hint' });
+    file.onchange = async () => {
+      const f = file.files[0]; file.value = '';
+      if (!f) return;
+      try {
+        const r = await G.AssetExport.importSprite(def, f, kind);
+        commit(true); renderForm();
+        form.querySelector('.cspritemsg').textContent = `Importado ✓ (quadros de ${r.fw}×${r.fh}, ${r.n} por linha)`;
+      } catch (e) { msg.textContent = 'Não deu: ' + e.message; }
+    };
+    msg.classList.add('cspritemsg');
+    form.append(el('div', { className: 'crow' }, [
+      el('button', { textContent: '⬇ Exportar sprite (PNG)', title: 'Baixa a folha de sprites deste personagem pra editar num programa de desenho', onclick: () => G.AssetExport.downloadSprite(kind, id) }),
+      el('button', { textContent: '⬆ Importar sprite editado', onclick: () => file.click() }), file, msg,
+    ]));
+    form.append(el('div', { className: 'hint', innerHTML: 'Exporte, edite no seu programa de desenho (Aseprite, Piskel, Photoshop...) e importe de volta. Mantenha o fim do nome do arquivo (ex.: <code>_16x24_4q</code>): ele diz o tamanho dos quadros.' }));
   }
 
   function formHero(c) {

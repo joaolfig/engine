@@ -81,4 +81,5 @@
     },
   };
   G.SOUND_EVENTS = Object.keys(SOUNDS);
+  G.Sfx.SOUNDS = SOUNDS; // o editor exporta os efeitos como WAV
 })();

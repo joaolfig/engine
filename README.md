@@ -371,6 +371,24 @@ No painel da direita, abra **Assets: imagens, sons e música**:
 
 Os arquivos ficam **dentro** do `.json`. Prefira arquivos pequenos: música curta em loop, em OGG ou MP3.
 
+### Exportar para editar
+
+Quer mexer num desenho ou som que a engine já tem? Exporte, edite e importe de volta.
+
+- **Um personagem:** na ficha dele (👥 Personagens e itens), clique em **⬇ Exportar sprite (PNG)**.
+  Edite no seu programa de desenho (Aseprite, Piskel, Photoshop...) e clique em **⬆ Importar sprite editado**.
+  - **Mantenha o fim do nome do arquivo**, ex.: `tano_16x24_4q.png` quer dizer quadros de 16×24 e 4 quadros.
+    Se quiser quadros maiores, mude no nome também (ex.: `_24x32_4q`).
+  - A folha tem 4 linhas: olhando para baixo, cima, esquerda, direita. O pé fica no fundo do quadro.
+  - Com um sprite seu, o personagem usa só a caminhada da folha (as poses de ataque, pulo etc. são do desenho da engine).
+- **Tudo de uma vez:** em **Assets**, clique em **⬇ Exportar assets (.zip)**. Vem:
+  - `personagens/`, `npcs/`, `inimigos/`: as folhas de sprites;
+  - `itens/`: os ícones (só para referência; ainda não dá para trocar por PNG);
+  - `tiles/tileset.png` e `legenda.txt`: todos os tiles, com a coluna e a linha de cada um para a **Arte dos tiles**;
+  - `sons/`: cada efeito sonoro em WAV;
+  - `meus-arquivos/`: cópia dos arquivos que você já tinha posto no jogo;
+  - `LEIA-ME.txt` e `formatos.json`: os formatos explicados.
+
 ## 15. Controles
 
 No painel da direita, abra **Controles (padrão do jogo)**:

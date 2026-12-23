@@ -61,6 +61,7 @@
     ['npcs', 'NPCs'],
     ['enemies', 'Inimigos'],
     ['items', 'Itens'],
+    ['vars', 'Variáveis'],
   ];
   let tab = 'party', sel = null, open = false, time = 0;
   let previews = []; // canvases animados: { c, draw(b, t) }
@@ -83,7 +84,7 @@
     </div>`;
   document.body.appendChild(root);
   const $ = (s) => root.querySelector(s);
-  const form = $('.cform');
+  let form = $('.cform');
   form.addEventListener('focusin', () => A().snapshot()); // cada campo editado vira um passo de desfazer
 
   $('.cclose').onclick = close;
@@ -126,8 +127,21 @@
     for (const id in P().items) if (!out[id]) out[id] = P().items[id];
     return out;
   }
+  // Variáveis: "dinheiro" e "progresso" vêm de base; o resto o designer cria (ficam em settings.variables).
+  const BASIC_VARS = {
+    dinheiro: { note: 'As moedas da party. Mostrado no topo da tela.', basic: true },
+    progresso: { note: 'Em que ponto da história o jogador está. Some +1 a cada capítulo.', basic: true },
+  };
+  function varsAll() {
+    const own = (P().settings.variables = P().settings.variables || {});
+    const out = {};
+    for (const k in BASIC_VARS) out[k] = Object.assign({ name: k }, BASIC_VARS[k], own[k]);
+    for (const k in own) if (!out[k]) out[k] = Object.assign({ name: k }, own[k]);
+    return out;
+  }
   function entries() {
     if (tab === 'items') return itemsAll();
+    if (tab === 'vars') return varsAll();
     return P()[group()] || {};
   }
   function ids() {
@@ -230,7 +244,7 @@
       b.onclick = () => { tab = k; sel = null; render(); };
       tabs.appendChild(b);
     }
-    $('.cnew').textContent = { party: '+ Novo herói', npcs: '+ Novo NPC', enemies: '+ Novo inimigo', items: '+ Novo item' }[tab];
+    $('.cnew').textContent = { party: '+ Novo herói', npcs: '+ Novo NPC', enemies: '+ Novo inimigo', items: '+ Novo item', vars: '+ Nova variável' }[tab];
     $('.cnew').onclick = create;
     const list = ids();
     if (!sel || !entries()[sel]) sel = list[0] || null;
@@ -247,7 +261,8 @@
       const def = e[id];
       const b = document.createElement('button');
       b.className = 'citem' + (id === sel ? ' sel' : '');
-      b.appendChild(previewFor(tab, def, tab === 'items' ? 14 : 20, 22, 2));
+      if (tab === 'vars') b.appendChild(el('span', { className: 'cvaric', textContent: def.basic ? '★' : '#' }));
+      else b.appendChild(previewFor(tab, def, tab === 'items' ? 14 : 20, 22, 2));
       let sub = '';
       if (tab === 'party') {
         const i = P().party.indexOf(id);
@@ -255,7 +270,8 @@
       } else if (tab === 'npcs' || tab === 'enemies') {
         const n = countOnMap(def.char);
         sub = n ? `no mapa: ${n}` : 'não está no mapa';
-      } else sub = (KINDS[def.kind] || ['?'])[0];
+      } else if (tab === 'vars') sub = (def.basic ? 'básica · ' : '') + 'começa em ' + (def.start || 0);
+      else sub = (KINDS[def.kind] || ['?'])[0];
       b.insertAdjacentHTML('beforeend', `<span><b>${esc(def.name || id)}</b><small>${esc(sub)}</small></span>`);
       b.onclick = () => { sel = id; render(); };
       box.appendChild(b);
@@ -285,6 +301,11 @@
         p.enemies[id] = { name: 'Novo inimigo', char: ch, hp: 2, speed: 28, damage: 1, ai: 'vagar', look: { style: 'slime', body: '#4ab04a', dark: '#2a6a2a' }, drops: [{ item: 'coracao', chance: 0.25 }] };
         sel = id;
       }
+    } else if (tab === 'vars') {
+      const own = (p.settings.variables = p.settings.variables || {});
+      let i = 1; while (varsAll()['marcador' + i]) i++;
+      own['marcador' + i] = { start: 0, note: '' };
+      sel = 'marcador' + i;
     } else {
       const id = newId('item', itemsAll());
       p.items[id] = { name: 'Novo item', kind: 'colecionavel', icon: 'estrela', color: '#ffd86b', description: '' };
@@ -296,6 +317,15 @@
 
   function remove(id) {
     const p = P(), def = entries()[id];
+    if (tab === 'vars') {
+      if (def.basic) return alert('Dinheiro e progresso são básicas e não podem ser excluídas.');
+      const n = varUses(id).length;
+      if (!confirm(`Excluir a variável ${id}?` + (n ? `\nEla ainda é usada em ${n} NPC(s); lá ela continua valendo 0.` : ''))) return;
+      A().snapshot();
+      delete p.settings.variables[id];
+      sel = null; commit(true); render();
+      return;
+    }
     if (tab === 'party') {
       const left = p.party.filter((x) => x !== id && p.characters[x]);
       if (!left.length) return alert('A party precisa de pelo menos um herói. Crie outro antes de excluir este.');
@@ -372,6 +402,7 @@
     if (tab === 'party') formHero(def);
     else if (tab === 'npcs') formNpc(def);
     else if (tab === 'enemies') formEnemy(def);
+    else if (tab === 'vars') formVar(sel, def);
     else formItem(def);
   }
 
@@ -532,7 +563,201 @@
     };
     draw();
     form.append(pages, el('button', { textContent: '+ Página', onclick: () => { A().snapshot(); n.dialogue.push(''); commit(); draw(); pages.lastChild.querySelector('textarea').focus(); } }));
-    lookSection(n, COLORS, STYLE_NAMES);
+    choicesSection(n);
+    stagesSection(n);
+    form.append(section('É um herói?'));
+    const heroes = { '': 'Não, é um NPC comum' };
+    for (const id in P().characters) heroes[id] = 'Sim: ' + (P().characters[id].name || id);
+    form.append(field('Herói que ele representa', select(heroes, n.hero || '', (v) => { if (v) n.hero = v; else delete n.hero; commit(); renderForm(); }),
+      'Use pra um herói que está no mundo esperando pra entrar na party. O NPC fica com a cara do herói e some sozinho quando ele já está na party.'));
+    if (!n.hero) lookSection(n, COLORS, STYLE_NAMES);
+  }
+
+  // ---------- variáveis ----------
+  function varUses(id) {
+    const out = [];
+    const re = new RegExp('"(?:add|set|var)":"' + id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"');
+    for (const k in P().npcs) if (re.test(JSON.stringify(P().npcs[k]))) out.push(P().npcs[k].name || k);
+    return out;
+  }
+  function formVar(id, v) {
+    const own = (P().settings.variables = P().settings.variables || {});
+    const mine = () => (own[id] = own[id] || {});
+    const h = el('div', { className: 'chead' }, [el('div', { className: 'cvaric big', textContent: v.basic ? '★' : '#' }),
+      el('div', {}, [el('b', { textContent: id }), el('div', { className: 'hint', textContent: v.basic ? 'Variável básica da engine.' : 'Variável criada por você.' })])]);
+    if (!v.basic) h.append(el('button', { textContent: 'Excluir', onclick: () => remove(id) }));
+    form.append(h);
+    form.append(el('div', { className: 'hint', innerHTML: 'Uma variável é um número que o jogo guarda. Use pra marcar a história (<code>progresso</code>), escolhas do jogador (<code>ajudou_cida</code> = 0 ou 1), contadores (<code>gatos_achados</code>)... As falas dos NPCs mudam a variável (ação <b>Somar</b> ou <b>Mudar</b>) e conferem ela (<b>Só funciona se</b>, <b>Falas alternativas</b>).' }));
+    if (!v.basic) {
+      const n = el('input', { value: id });
+      const msg = el('span', { className: 'hint' });
+      n.onchange = () => {
+        const nv = n.value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9_]+/g, '_');
+        if (!nv || nv === id) { n.value = id; return; }
+        if (varsAll()[nv] || G.Items[nv] || nv === 'vida' || nv === 'moedas') { n.value = id; msg.textContent = 'Esse nome já existe.'; return; }
+        A().snapshot();
+        own[nv] = own[id]; delete own[id];
+        // troca o nome também nas falas dos NPCs
+        const re = new RegExp('("(?:add|set|var)":)"' + id + '"', 'g');
+        for (const k in P().npcs) P().npcs[k] = JSON.parse(JSON.stringify(P().npcs[k]).replace(re, '$1"' + nv + '"'));
+        sel = nv; commit(true); render();
+      };
+      form.append(field('Nome', el('div', { className: 'crow' }, [n, msg]), 'Sem espaços nem acentos. Trocar o nome troca também nas falas dos NPCs.'));
+    }
+    const st = el('input', { type: 'number', value: v.start || 0, style: 'width:90px' });
+    st.onchange = () => { const x = Math.round(+st.value || 0); if (x) mine().start = x; else delete mine().start; commit(); renderList(); };
+    form.append(field('Valor no começo do jogo', st));
+    if (!v.basic) {
+      const note = el('textarea', { rows: 2, value: v.note || '', placeholder: 'Ex.: 1 quando o jogador aceitou ajudar a Dona Cida' });
+      note.oninput = () => { if (note.value) mine().note = note.value; else delete mine().note; commit(); };
+      form.append(field('Anotação (pra você lembrar o que ela marca)', note));
+    }
+    const uses = varUses(id);
+    form.append(field('Onde é usada', el('div', { className: 'hint', textContent: uses.length ? uses.join(', ') : 'Em nenhum NPC ainda.' })));
+  }
+
+  // ---------- opções no fim da fala (escolhas e eventos) ----------
+  const ACTIONS = {
+    add: 'Somar ou tirar de uma variável', set: 'Mudar variável para um valor', give: 'Dar um item',
+    join: 'Herói entra na party', leave: 'Herói sai da party', hide: 'Este NPC some do mundo', say: 'Falar mais',
+  };
+  function varList() {
+    let dl = document.getElementById('cvars');
+    if (!dl) { dl = el('datalist', { id: 'cvars' }); document.body.append(dl); }
+    dl.innerHTML = '';
+    const vars = varsAll();
+    for (const v in vars) dl.append(el('option', { value: v, label: vars[v].note || 'variável' }));
+    for (const v in G.Items) if (G.Items[v].kind !== 'moeda') dl.append(el('option', { value: v, label: 'quantos ' + (G.Items[v].name || v) + ' a party tem' }));
+    dl.append(el('option', { value: 'vida', label: 'vida da party (meios corações)' }));
+    return 'cvars';
+  }
+  // Condição: sempre / variável =, ≥, ≤ valor / tem o item. Mexe em obj.if.
+  const COND_MODES = { '': 'sempre', eq: 'variável igual a…', min: 'variável pelo menos…', max: 'variável no máximo…', has: 'tem o item…' };
+  function condEditor(obj, label, change, redraw) {
+    const cw = el('div', { className: 'crow' });
+    const c = obj.if;
+    const m = !c ? '' : c.has ? 'has' : c.eq != null ? 'eq' : c.max != null ? 'max' : 'min';
+    cw.append(el('span', { textContent: label }), select(COND_MODES, m, (v) => {
+      const old = obj.if && obj.if.var;
+      if (!v) delete obj.if;
+      else if (v === 'has') obj.if = { has: Object.keys(G.Items)[0] };
+      else obj.if = { var: old || 'dinheiro', [v]: v === 'eq' ? 1 : v === 'min' ? 1 : 0 };
+      if (!obj.takes) delete obj.needs; // etapa antiga ("needs") vira a condição nova
+      change(); redraw();
+    }));
+    if (m === 'has') cw.append(select(Object.fromEntries(Object.keys(G.Items).map((k) => [k, G.Items[k].name || k])), c.has, (v) => { c.has = v; change(); }));
+    else if (m) {
+      const v = el('input', { value: c.var, style: 'width:120px', placeholder: 'variável' }); v.setAttribute('list', varList());
+      v.onchange = () => { c.var = v.value.trim() || 'dinheiro'; change(); };
+      const q = el('input', { type: 'number', value: c[m], style: 'width:64px' });
+      q.onchange = () => { c[m] = +q.value || 0; change(); };
+      cw.append(v, el('span', { textContent: { eq: '=', min: '≥', max: '≤' }[m] }), q);
+    }
+    return cw;
+  }
+
+  // "stages": falas alternativas. Vale a ÚLTIMA cuja condição vale; se nenhuma vale, a fala normal.
+  function stagesSection(n) {
+    form.append(section('Falas alternativas'));
+    form.append(el('div', { className: 'hint', innerHTML: 'Opcional. O NPC fala outra coisa quando a condição vale. Ex.: <code>progresso ≥ 2</code>. Se mais de uma valer, ganha a <b>mais de baixo</b>; se nenhuma valer, ele usa a fala normal lá de cima.<br>Pra marcar a história, use a variável <code>progresso</code> (some +1 a cada capítulo com a ação <b>Somar ou tirar</b>) ou crie marcadores na aba <b>Variáveis</b> (ex.: <code>ajudou_cida = 1</code>) e mude com <b>Mudar variável para um valor</b>.' }));
+    const list = el('div');
+    const change = () => { if (n.stages && !n.stages.length) delete n.stages; commit(); };
+    const draw = () => {
+      list.innerHTML = '';
+      (n.stages || []).forEach((st, i) => {
+        if (st.needs && !st.if) st.if = { has: st.needs };
+        const box = el('div', { className: 'cchoice' });
+        box.append(el('div', { className: 'crow' }, [el('b', { textContent: `Fala alternativa ${i + 1}` }), el('span', { style: 'flex:1' }),
+          el('button', { textContent: '✕', title: 'Apagar', onclick: () => { A().snapshot(); n.stages.splice(i, 1); change(); draw(); } })]));
+        box.append(condEditor(st, 'Quando:', change, draw));
+        const ta = el('textarea', { rows: 2, value: (st.dialogue || []).join('\n'), placeholder: 'O que ele fala (uma linha por página)' });
+        ta.oninput = () => { st.dialogue = ta.value.split('\n').filter((x) => x.trim()); change(); };
+        box.append(ta);
+        const sub = el('div');
+        box.append(sub);
+        list.append(box);
+        // opções próprias desta fala
+        const keep = form; form = sub; choicesSection(st, true); form = keep;
+      });
+    };
+    draw();
+    form.append(list, el('button', { textContent: '+ Fala alternativa', onclick: () => { A().snapshot(); (n.stages = n.stages || []).push({ if: { var: 'progresso', min: 1 }, dialogue: [''] }); change(); draw(); } }));
+  }
+
+  function choicesSection(n, inner) {
+    form.append(inner ? el('div', { className: 'hint', innerHTML: '<b>Opções no fim desta fala</b>' }) : section('Opções no fim da fala'));
+    if (!inner) form.append(el('div', { className: 'hint', innerHTML: 'Opcional. Depois da última página o jogador escolhe uma opção (ex.: <b>Pagar 10 moedas</b> / <b>Agora não</b>). Cada opção pode ter uma condição e uma lista do que acontece, em ordem.<br><b>Variável</b>: <code>dinheiro</code>, <code>progresso</code> ou uma que você criou na aba <b>Variáveis</b>. Também vale o id de um item (quantos a party tem).' }));
+    n.choices = n.choices || [];
+    const list = el('div');
+    const heroes = {}; for (const id in P().characters) heroes[id] = P().characters[id].name || id;
+    const items = {}; for (const id in G.Items) items[id] = G.Items[id].name || id;
+    const vl = varList();
+    const change = () => { if (!n.choices.length) delete n.choices; commit(); };
+    const draw = () => {
+      list.innerHTML = '';
+      n.choices = n.choices || [];
+      n.choices.forEach((c, ci) => {
+        const box = el('div', { className: 'cchoice' });
+        const t = el('input', { value: c.text || '', placeholder: 'Texto da opção' });
+        t.oninput = () => { c.text = t.value; change(); };
+        box.append(el('div', { className: 'crow' }, [el('b', { textContent: `Opção ${ci + 1}` }), t,
+          el('button', { textContent: '✕', title: 'Apagar opção', onclick: () => { A().snapshot(); n.choices.splice(ci, 1); change(); draw(); } })]));
+        box.append(condEditor(c, 'Só funciona se:', change, draw));
+        if (c.if) {
+          const hide = el('input', { type: 'checkbox', checked: !!c.hideIfNot });
+          hide.onchange = () => { if (hide.checked) c.hideIfNot = true; else delete c.hideIfNot; change(); draw(); };
+          box.append(el('label', { className: 'ccheck' }, [hide, el('span', { textContent: 'Esconder esta opção quando não der (em vez de recusar)' })]));
+        }
+        if (c.if && !c.hideIfNot) {
+          const f = el('textarea', { rows: 1, value: (c.fail || []).join('\n'), placeholder: 'O que ele fala se não der (uma linha por página)' });
+          f.oninput = () => { const v = f.value.split('\n').filter((x) => x.trim()); if (v.length) c.fail = v; else delete c.fail; change(); };
+          box.append(f);
+        }
+        // ações
+        c.do = c.do || [];
+        const acts = el('div', { className: 'cacts' });
+        c.do.forEach((a, ai) => {
+          const kind = Object.keys(ACTIONS).find((k) => k in a) || 'say';
+          const row = el('div', { className: 'crow' }, [el('span', { className: 'cpn', textContent: `${ai + 1}.` })]);
+          row.append(select(ACTIONS, kind, (v) => {
+            const fresh = { add: { add: 'dinheiro', amount: -1 }, set: { set: 'missao', value: 1 }, give: { give: Object.keys(G.Items)[0] }, join: { join: Object.keys(heroes)[0] }, leave: { leave: Object.keys(heroes)[0] }, hide: { hide: true }, say: { say: [''] } }[v];
+            c.do[ai] = fresh; change(); draw();
+          }));
+          if (kind === 'add' || kind === 'set') {
+            const v = el('input', { value: a[kind], style: 'width:110px' }); v.setAttribute('list', vl);
+            v.onchange = () => { a[kind] = v.value.trim() || 'dinheiro'; change(); };
+            const key = kind === 'add' ? 'amount' : 'value';
+            const q = el('input', { type: 'number', value: a[key] ?? 0, style: 'width:60px', title: kind === 'add' ? 'Negativo tira (ex.: -10)' : '' });
+            q.onchange = () => { a[key] = +q.value || 0; change(); };
+            row.append(v, el('span', { textContent: kind === 'add' ? '±' : '=' }), q);
+          }
+          if (kind === 'give') {
+            row.append(select(items, a.give, (v) => { a.give = v; change(); }));
+            const q = el('input', { type: 'number', value: a.amount || 1, min: 1, style: 'width:50px' });
+            q.onchange = () => { a.amount = Math.max(1, +q.value || 1); change(); };
+            row.append(q);
+          }
+          if (kind === 'join' || kind === 'leave') row.append(select(heroes, a[kind], (v) => { a[kind] = v; change(); }));
+          if (kind === 'say') {
+            const ta = el('textarea', { rows: 1, value: (a.say || []).join('\n'), placeholder: 'Uma linha por página' });
+            ta.oninput = () => { a.say = ta.value.split('\n'); change(); };
+            row.append(ta);
+          }
+          const mv = (d) => { A().snapshot(); const j = ai + d; [c.do[ai], c.do[j]] = [c.do[j], c.do[ai]]; change(); draw(); };
+          row.append(el('div', { className: 'cpgbtn' }, [
+            el('button', { textContent: '↑', disabled: ai === 0, onclick: () => mv(-1) }),
+            el('button', { textContent: '↓', disabled: ai === c.do.length - 1, onclick: () => mv(1) }),
+            el('button', { textContent: '✕', onclick: () => { A().snapshot(); c.do.splice(ai, 1); change(); draw(); } }),
+          ]));
+          acts.append(row);
+        });
+        box.append(el('div', { className: 'hint', textContent: 'O que acontece, em ordem:' }), acts,
+          el('button', { textContent: '+ Ação', onclick: () => { A().snapshot(); c.do.push({ say: [''] }); change(); draw(); } }));
+        list.append(box);
+      });
+    };
+    draw();
+    form.append(list, el('button', { textContent: '+ Opção', onclick: () => { A().snapshot(); n.choices = n.choices || []; n.choices.push({ text: n.choices.length ? 'Agora não' : 'Sim', do: [] }); change(); draw(); } }));
   }
 
   function formEnemy(e) {

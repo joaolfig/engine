@@ -71,6 +71,7 @@
       this.visited = new Set([r.key]);
       this.power = null; this.kills = 0; this.cleanKills = 0;
       this.inv = {}; this.coins = 0; this.playTime = 0;
+      G.Events.reset(this, D.settings);
       const moedas = Object.keys(G.Items).filter((k) => G.Items[k].kind === 'moeda');
       const txt = JSON.stringify([D.rooms, D.enemies]);
       this.usesCoins = moedas.some((k) => txt.includes('"' + k + '"'));
@@ -240,6 +241,7 @@
 
     // ---------- diálogo (páginas, nome de quem fala, efeito máquina de escrever) ----------
     // text: string ou lista de páginas. name: placa com o nome (NPCs). o.item: ícone erguido.
+    // o.choices: opções no fim da última página; o.onChoice(i) recebe a escolhida.
     openDialog(text, name, o) {
       o = o || {};
       const raw = Array.isArray(text) ? text : [text];
@@ -249,7 +251,9 @@
         const lines = G.Font.wrap(G.Input.fill(String(t)), W);
         for (let i = 0; i < lines.length; i += LINES) pages.push(lines.slice(i, i + LINES));
       }
-      this.dialog = { pages, page: 0, shown: 0, name: name || null, item: o.item || null, then: o.then };
+      if (!pages.length) pages.push(['']);
+      const choices = (o.choices || []).map((c) => G.Input.fill(String(c)));
+      this.dialog = { pages, page: 0, shown: 0, name: name || null, item: o.item || null, then: o.then, choices, sel: 0, onChoice: o.onChoice };
       this.state = 'dialog';
     },
     updateDialog(dt) {
@@ -258,6 +262,17 @@
       const before = Math.floor(d.shown);
       d.shown = Math.min(total, d.shown + dt * 45);
       if (Math.floor(d.shown) !== before && before % 3 === 0) G.Sfx.play('talk');
+      const asking = d.choices.length && d.page === d.pages.length - 1 && d.shown >= total;
+      if (asking) {
+        const n = d.choices.length;
+        if (I.pressed('up')) { d.sel = (d.sel + n - 1) % n; G.Sfx.play('cursor'); }
+        if (I.pressed('down')) { d.sel = (d.sel + 1) % n; G.Sfx.play('cursor'); }
+        if (I.pressed('attack')) {
+          this.dialog = null; this.state = 'play'; G.Sfx.play('cursor');
+          if (d.onChoice) d.onChoice(d.sel);
+        }
+        return;
+      }
       if (I.pressed('attack') || I.pressed('start')) {
         if (d.shown < total) d.shown = total;
         else if (d.page < d.pages.length - 1) { d.page++; d.shown = 0; G.Sfx.play('cursor'); }
@@ -560,7 +575,18 @@
         left -= line.length + 1;
         if (part) U.text(b, part, x + 10, y + 9 + i * 11);
       });
-      if (d.shown >= lines.join(' ').length) {
+      const done = d.shown >= lines.join(' ').length;
+      if (done && d.choices.length && d.page === d.pages.length - 1) {
+        // janela de opções, em cima da caixa de fala, à direita
+        const cw = Math.min(w, Math.max(...d.choices.map((c) => G.Font.measure(c))) + 26), ch = d.choices.length * 11 + 10;
+        const cx = x + w - cw, cy = y - ch - 2;
+        U.window(b, cx, cy, cw, ch);
+        d.choices.forEach((c, i) => {
+          const sel = i === d.sel;
+          U.text(b, c, cx + 16, cy + 6 + i * 11, { color: sel ? t.highlight : t.text });
+          if (sel) U.cursor(b, cx + 6, cy + 6 + i * 11, this.time);
+        });
+      } else if (done) {
         if (d.page < d.pages.length - 1) U.more(b, x + w - 14, y + h - 11, this.time);
         else if (Math.floor(this.time * 3) % 2) G.rect(b, t.highlight, x + w - 12, y + h - 9, 4, 4);
       }

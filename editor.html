@@ -124,13 +124,20 @@
     #cast .cpn { color: var(--mut); font-size: 12px; padding-top: 6px; }
     #cast .cpgbtn { display: flex; gap: 2px; }
     #cast .cpgbtn button { padding: 2px 7px; }
+    #cast .cchoice { border: 1px solid var(--line, #3a3a5a); border-radius: 6px; padding: 8px; margin: 6px 0; display: grid; gap: 6px; }
+    #cast .crow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    #cast .crow > input:not([type]), #cast .crow > textarea { flex: 1; min-width: 120px; }
+    #cast .cacts { display: grid; gap: 4px; }
+    #cast .cchoice > textarea { width: 100%; box-sizing: border-box; }
+    #cast .cvaric { width: 40px; height: 44px; display: grid; place-items: center; font-size: 18px; color: var(--acc); background: #0006; border-radius: 4px; flex: none; }
+    #cast .cvaric.big { width: 56px; height: 56px; font-size: 26px; }
     #cast .cdrops { display: grid; gap: 6px; margin: 8px 0; max-width: 640px; }
     #cast .cdrop { display: grid; grid-template-columns: 1fr 70px 90px auto; gap: 6px; align-items: end; }
     #cast .cicons { display: flex; gap: 4px; flex-wrap: wrap; }
     #cast .cicons button { padding: 4px; }
     #cast .cicons button.sel { border-color: var(--acc); background: #2a2540; }
   </style>
-  <link rel="stylesheet" href="css/jrpg.css?v=20261222-204143">
+  <link rel="stylesheet" href="css/jrpg.css?v=20261222-211117">
 </head>
 <body>
   <header>
@@ -234,26 +241,27 @@
     </aside>
   </main>
 
-  <script src="js/engine/core.js?v=20261222-204143"></script>
-  <script src="js/engine/font.js?v=20261222-204143"></script>
-  <script src="js/engine/ui.js?v=20261222-204143"></script>
-  <script src="js/engine/input.js?v=20261222-204143"></script>
-  <script src="js/engine/audio.js?v=20261222-204143"></script>
-  <script src="js/engine/assets.js?v=20261222-204143"></script>
-  <script src="js/engine/tiles.js?v=20261222-204143"></script>
-  <script src="js/engine/tiles-urban.js?v=20261222-204143"></script>
-  <script src="js/engine/physics.js?v=20261222-204143"></script>
-  <script src="js/engine/world.js?v=20261222-204143"></script>
-  <script src="js/engine/ambience.js?v=20261222-204143"></script>
-  <script src="js/game/characters.js?v=20261222-204143"></script>
-  <script src="js/game/abilities.js?v=20261222-204143"></script>
-  <script src="js/game/party.js?v=20261222-204143"></script>
-  <script src="js/game/entities.js?v=20261222-204143"></script>
-  <script src="js/game/mecanicas.js?v=20261222-204143"></script>
-  <script src="js/game/progresso.js?v=20261222-204143"></script>
-  <script src="js/engine/project.js?v=20261222-204143"></script>
-  <script src="js/editor.js?v=20261222-204143"></script>
-  <script src="js/editor-cast.js?v=20261222-204143"></script>
-  <script src="js/site-pixel.js?v=20261222-204143"></script>
+  <script src="js/engine/core.js?v=20261222-211117"></script>
+  <script src="js/engine/font.js?v=20261222-211117"></script>
+  <script src="js/engine/ui.js?v=20261222-211117"></script>
+  <script src="js/engine/input.js?v=20261222-211117"></script>
+  <script src="js/engine/audio.js?v=20261222-211117"></script>
+  <script src="js/engine/assets.js?v=20261222-211117"></script>
+  <script src="js/engine/tiles.js?v=20261222-211117"></script>
+  <script src="js/engine/tiles-urban.js?v=20261222-211117"></script>
+  <script src="js/engine/physics.js?v=20261222-211117"></script>
+  <script src="js/engine/world.js?v=20261222-211117"></script>
+  <script src="js/engine/ambience.js?v=20261222-211117"></script>
+  <script src="js/game/characters.js?v=20261222-211117"></script>
+  <script src="js/game/abilities.js?v=20261222-211117"></script>
+  <script src="js/game/party.js?v=20261222-211117"></script>
+  <script src="js/game/entities.js?v=20261222-211117"></script>
+  <script src="js/game/mecanicas.js?v=20261222-211117"></script>
+  <script src="js/game/progresso.js?v=20261222-211117"></script>
+  <script src="js/game/eventos.js?v=20261222-211117"></script>
+  <script src="js/engine/project.js?v=20261222-211117"></script>
+  <script src="js/editor.js?v=20261222-211117"></script>
+  <script src="js/editor-cast.js?v=20261222-211117"></script>
+  <script src="js/site-pixel.js?v=20261222-211117"></script>
 </body>
 </html>

@@ -11,7 +11,12 @@
     ],
     "allowRemap": true,
     "subtitle": "uma aventura em grupo",
-    "ui": {}
+    "ui": {},
+    "variables": {
+      "conheceu_cida": {
+        "note": "1 depois de conversar com a Dona Cida na Vila"
+      }
+    }
   },
   "controls": {
     "keyboard": {
@@ -38,8 +43,7 @@
   "party": [
     "tano",
     "lira",
-    "pip",
-    "lumi"
+    "pip"
   ],
   "characters": {
     "tano": {
@@ -342,7 +346,7 @@
         "++++++++\"\"+++>++",
         "-(--?-^-----?-(-",
         "<<<<-..,,..-<<<<",
-        "{{{-...T..$.-{{{",
+        "{{{-.L.T..$.-{{{",
         "[]]-..,....,-]][",
         "-@-----------@--",
         "<<<<<<<<<<<<<<<<"
@@ -514,7 +518,31 @@
       "dialogue": [
         "Chuva de novo... Essa vila nunca seca.",
         "Vocês vieram da floresta? Dizem que tem um santuário lá pra sudeste que brilha à noite.",
-        "Ah, e se acharem moedas, a máquina de refrigerante aceita!"
+        "Ah, e se acharem moedas, a máquina de refrigerante aceita!",
+        "Se virem a Lumi por aí, digam que mandei um abraço."
+      ],
+      "choices": [
+        {
+          "text": "Tchau!",
+          "do": [
+            {
+              "set": "conheceu_cida",
+              "value": 1
+            }
+          ]
+        }
+      ],
+      "stages": [
+        {
+          "if": {
+            "var": "progresso",
+            "min": 1
+          },
+          "dialogue": [
+            "A Lumi foi com vocês? Que bom!",
+            "Cuidem dela. E ela cuida de vocês no escuro."
+          ]
+        }
       ]
     },
     "mestra": {
@@ -540,6 +568,75 @@
           "dialogue": [
             "Ótimo! Com o Tano na frente, {ability} levanta um vaso. Aperte de novo pra arremessar.",
             "Os vasos estão tampando a saída a oeste. Boa sorte!"
+          ]
+        }
+      ]
+    },
+    "lumi_npc": {
+      "name": "Lumi",
+      "char": "L",
+      "ai": "parado",
+      "hero": "lumi",
+      "dialogue": [
+        "Ei! Eu sou a Lumi. Conheço o caminho escuro do santuário.",
+        "Eu entro na party de vocês... por 10 moedas. Guia bom não é de graça!"
+      ],
+      "choices": [
+        {
+          "text": "Pagar 10 moedas",
+          "if": {
+            "var": "dinheiro",
+            "min": 10
+          },
+          "fail": [
+            "Isso aí não dá 10 moedas!",
+            "Tem um baú aqui na vila. Procura lá."
+          ],
+          "do": [
+            {
+              "add": "dinheiro",
+              "amount": -10
+            },
+            {
+              "add": "progresso",
+              "amount": 1
+            },
+            {
+              "say": [
+                "Fechado! Vamos nessa."
+              ]
+            },
+            {
+              "hide": true
+            },
+            {
+              "join": "lumi"
+            }
+          ]
+        },
+        {
+          "text": "Você conhece a Dona Cida?",
+          "if": {
+            "var": "conheceu_cida",
+            "eq": 1
+          },
+          "hideIfNot": true,
+          "do": [
+            {
+              "say": [
+                "A Dona Cida? Ela me criou! Fala pra ela que eu tô bem."
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Agora não",
+          "do": [
+            {
+              "say": [
+                "Tô por aqui se mudar de ideia."
+              ]
+            }
           ]
         }
       ]

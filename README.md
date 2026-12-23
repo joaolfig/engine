@@ -26,13 +26,14 @@ Quem mexe no código da engine lê o [PROGRAMACAO.md](PROGRAMACAO.md).
 9. [Party, NPCs, inimigos e itens](#9-party-npcs-inimigos-e-itens)
 10. [Baús](#10-baús)
 11. [Habilidades que abrem caminho](#11-habilidades-que-abrem-caminho)
-12. [Ambientação e música](#12-ambientação-e-música)
-13. [Seus desenhos e sons](#13-seus-desenhos-e-sons)
-14. [Controles](#14-controles)
-15. [Compartilhe o jogo](#15-compartilhe-o-jogo)
-16. [Receitas prontas](#16-receitas-prontas)
-17. [Problemas comuns](#17-problemas-comuns)
-18. [Glossário](#18-glossário)
+12. [Escolhas, variáveis e eventos](#12-escolhas-variáveis-e-eventos)
+13. [Ambientação e música](#13-ambientação-e-música)
+14. [Seus desenhos e sons](#14-seus-desenhos-e-sons)
+15. [Controles](#15-controles)
+16. [Compartilhe o jogo](#16-compartilhe-o-jogo)
+17. [Receitas prontas](#17-receitas-prontas)
+18. [Problemas comuns](#18-problemas-comuns)
+19. [Glossário](#19-glossário)
 
 ---
 
@@ -70,9 +71,9 @@ Antes de criar, jogue a demo para ver o que a engine faz. No site, clique em **D
 | Clareira do Início | começo | placas, NPC, baú com chave |
 | Abismo | leste | a **Lira** pula buracos |
 | Lago Fundo | leste do Abismo | o **Pip** nada |
-| Salão dos Blocos | sul do Lago | sala escura de caverna (tochas e a lanterna da **Lumi**); o **Tano** quebra rocha e empurra blocos, e as placas de pressão abrem o portão |
+| Salão dos Blocos | sul do Lago | sala escura de caverna (tochas, e a lanterna da **Lumi** se ela já estiver na party); o **Tano** quebra rocha e empurra blocos, e as placas de pressão abrem o portão |
 | Santuário do Cristal | oeste do Salão | noite com vaga-lumes, porta trancada (chave), cristal do final do jogo |
-| Vila da Estação | sul da Clareira | cenário de cidade, noite com chuva |
+| Vila da Estação | sul da Clareira | cenário de cidade, noite com chuva; a **Lumi** espera aqui e entra na party por 10 moedas (escolhas e variáveis, passo 12) |
 | **Campo de Treino** | oeste da Clareira | cortar mato, giro da espada, barranco, **levantar e arremessar** vasos |
 | **Abismo do Gancho** | oeste do Campo | **gancho** por cima do buraco, **bombas** em rochas |
 | **Arena das Armas** | sul do Abismo do Gancho | **escudo**, **arco**, **bumerangue**, **botas** (quebram cristal), baú secreto |
@@ -208,7 +209,7 @@ Clique em **👥 Personagens e itens** (no topo). A janela tem 4 abas. Em todas:
   finos** (distância do pulo, tamanho da luz...) podem ficar vazios: aí vale o padrão, que aparece em cinza.
 - **Jeitos dele:** nadar em água funda, empurrar blocos.
 - **Velocidade** e **dano** do ataque.
-- **Aparência:** estilo do desenho e as cores (roupa, pele, cabelo...). Ou um desenho seu (passo 13).
+- **Aparência:** estilo do desenho e as cores (roupa, pele, cabelo...). Ou um desenho seu (passo 14).
 
 > Ideia central do jogo: **cada personagem passa por um tipo de obstáculo.** Monte salas em que o
 > jogador precise trocar de personagem para seguir.
@@ -279,11 +280,71 @@ caminho que ainda não consegue passar e volta depois, com o item certo.
 - Quem já sabe uma habilidade **guarda as duas**: o jogador troca com {cycle} (C no teclado).
 - Na demo, a Pulseira ensina **Levantar** ao Tano, e logo depois os vasos tampam a saída. Esse é o padrão.
 
-**NPC que muda de fala depois de um item:** por enquanto é feito no JSON avançado (campo `stages`).
-Veja como no [GUIA-DESIGN.md](GUIA-DESIGN.md#habilidades-que-abrem-a-história). A Mestra Ana, no
-Campo de Treino da demo, é um exemplo pronto.
+**NPC que muda de fala depois de um item:** use as **Falas alternativas** com a condição
+"tem o item…" (passo 12). A Mestra Ana, no Campo de Treino da demo, é um exemplo pronto.
 
-## 12. Ambientação e música
+## 12. Escolhas, variáveis e eventos
+
+Com isso dá pra montar história: o NPC pergunta algo, o jogador escolhe, e o jogo **lembra** a escolha.
+
+**Exemplo da demo:** a Lumi espera na Vila da Estação. Ao falar com ela aparecem as opções
+**Pagar 10 moedas** e **Agora não**. Se o jogador paga, o dinheiro diminui, a Lumi some do mapa e
+entra na party.
+
+### Variáveis
+
+Uma variável é um número que o jogo guarda. Elas ficam em **👥 Personagens e itens → Variáveis**.
+
+- **dinheiro** e **progresso** vêm de base.
+  - `dinheiro` são as moedas da party.
+  - `progresso` marca em que ponto da história o jogador está. Comece em 0 e some +1 a cada capítulo.
+- **+ Nova variável** cria as suas: dê um nome (sem espaço nem acento), o valor do começo e uma
+  anotação pra lembrar o que ela marca.
+  Ex.: `ajudou_cida` (0 = não, 1 = sim), `gatos_achados` (um contador).
+- A ficha mostra **onde a variável é usada**.
+- Nas condições também vale o id de um item (quantos a party tem) e `vida`.
+
+### Opções no fim da fala
+
+Na ficha do NPC, em **Opções no fim da fala**, clique em **+ Opção**. Cada opção tem:
+
+1. **Texto** que o jogador vê (ex.: "Pagar 10 moedas").
+2. **Só funciona se** (opcional): sempre, ou uma condição:
+   - variável **igual a**, **pelo menos** ou **no máximo** um número (ex.: `dinheiro` ≥ 10, `progresso` = 2);
+   - **tem o item…**.
+
+   Se a condição não vale, o NPC diz a fala de recusa que você escrever. Ou marque
+   **Esconder esta opção quando não der**: aí a opção só aparece quando vale.
+3. **O que acontece, em ordem** (**+ Ação**):
+
+| Ação | O que faz |
+|---|---|
+| Somar ou tirar de uma variável | ex.: `dinheiro` −10, `progresso` +1 |
+| Mudar variável para um valor | ex.: `ajudou_cida` = 1 |
+| Dar um item | igual a abrir um baú |
+| Herói entra na party | o herói escolhido passa a fazer parte (no máximo 4) |
+| Herói sai da party | ele sai (a party nunca fica vazia) |
+| Este NPC some do mundo | o NPC desta conversa desaparece de vez |
+| Falar mais | mais páginas de fala, uma linha por página |
+
+### Falas alternativas
+
+Ainda na ficha do NPC, **+ Fala alternativa** cria outra fala que vale **quando** uma condição é
+verdade (ex.: `progresso` ≥ 1). Cada fala alternativa pode ter as próprias opções.
+
+- Se várias valem, ganha a **mais de baixo** da lista. Ponha as mais avançadas da história por último.
+- Se nenhuma vale, o NPC usa a fala normal.
+
+### Herói que espera no mundo
+
+Para um herói que o jogador encontra e recruta:
+
+1. Na aba **Party**, deixe o herói **fora da party**.
+2. Crie um NPC e, em **É um herói?**, escolha esse herói. O NPC fica com a cara dele e some sozinho
+   quando o herói já está na party.
+3. Dê ao NPC uma opção com as ações **Este NPC some do mundo** e **Herói entra na party**.
+
+## 13. Ambientação e música
 
 No painel da direita, para a sala aberta:
 
@@ -291,11 +352,11 @@ No painel da direita, para a sala aberta:
 - **Clima:** folhas, pétalas, vaga-lumes, chuva, neve ou poeira.
 - **sombra de nuvens** e **raios de sol**.
 - **ver no editor** mostra a ambientação enquanto você pinta.
-- **Música desta sala** (depois de adicionar a música em Assets, passo 13).
+- **Música desta sala** (depois de adicionar a música em Assets, passo 14).
 
 À noite, postes, janelas, tochas e vitrines acendem sozinhos.
 
-## 13. Seus desenhos e sons
+## 14. Seus desenhos e sons
 
 A engine desenha e faz os sons de tudo sozinha, mas você pode trocar pelos seus.
 No painel da direita, abra **Assets: imagens, sons e música**:
@@ -310,7 +371,7 @@ No painel da direita, abra **Assets: imagens, sons e música**:
 
 Os arquivos ficam **dentro** do `.json`. Prefira arquivos pequenos: música curta em loop, em OGG ou MP3.
 
-## 14. Controles
+## 15. Controles
 
 No painel da direita, abra **Controles (padrão do jogo)**:
 
@@ -319,13 +380,13 @@ No painel da direita, abra **Controles (padrão do jogo)**:
 - **o jogador pode mudar os controles:** deixa o jogador remapear no menu de pausa.
   Desmarque para travar no seu padrão.
 
-## 15. Compartilhe o jogo
+## 16. Compartilhe o jogo
 
 - **Exportar jogo** gera um arquivo `.html` com o jogo inteiro. Quem receber abre com dois cliques,
   até sem internet. Use para mandar para amigos testarem.
 - Ou mande o `.json`. A pessoa abre em https://joaolfig.github.io/engine/ → **Jogar**.
 
-## 16. Receitas prontas
+## 17. Receitas prontas
 
 **Porta trancada com chave**
 1. Pinte uma **Porta trancada** `&` no caminho.
@@ -359,10 +420,18 @@ No painel da direita, abra **Controles (padrão do jogo)**:
 - Pinte uma fileira de **Barranco** `\`. A party pula para baixo, mas não sobe.
 - Deixe uma passagem em outro lugar se o jogador precisar voltar.
 
+**Herói que entra na party pagando**
+- Igual à Lumi na demo: passo 12, "Herói que espera no mundo".
+- Condição `dinheiro` ≥ 10, ações: tirar 10 de `dinheiro`, falar, some do mundo, entra na party.
+
+**Capítulos da história**
+- Quando o jogador termina uma parte, o NPC daquela parte soma +1 em `progresso` (numa opção ou numa fala alternativa).
+- Os outros NPCs ganham **Falas alternativas** com `progresso` ≥ 1, ≥ 2...
+
 **Recompensa no fim da trilha**
 - Um baú com **Recipiente de Coração** aumenta a vida máxima. Guarde para depois de um desafio.
 
-## 17. Problemas comuns
+## 18. Problemas comuns
 
 | Problema | O que fazer |
 |---|---|
@@ -376,7 +445,7 @@ No painel da direita, abra **Controles (padrão do jogo)**:
 | Salvar baixa um arquivo novo toda vez | você está no Firefox ou Safari; use Chrome ou Edge |
 | O NPC ou inimigo não aparece no mapa | na janela 👥, use **🖌 Pintar no mapa** e clique na sala |
 
-## 18. Glossário
+## 19. Glossário
 
 | Palavra | Quer dizer |
 |---|---|
@@ -384,6 +453,7 @@ No painel da direita, abra **Controles (padrão do jogo)**:
 | **Sala** | uma tela do jogo, com 16×11 tiles |
 | **Party** | o grupo de heróis (até 4). Só o da frente aparece agindo, os outros seguem atrás |
 | **Líder** | o herói da frente, que o jogador controla |
+| **Variável** | um número que o jogo guarda: dinheiro, progresso, ou uma que você criou |
 | **Habilidade** | o que o herói faz com o botão de habilidade (pular, quebrar, gancho...) |
 | **Jeito / traço** | algo que o herói faz sempre, sem botão (nadar, empurrar) |
 | **NPC** | personagem que fala e não luta |

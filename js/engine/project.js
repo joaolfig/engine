@@ -165,6 +165,11 @@
         if (!n.char || n.char.length !== 1) { w.push(`NPC "${id}": "char" precisa ser 1 caractere.`); continue; }
         if (G.Tiles[n.char] || G.Spawns[n.char]) { w.push(`NPC "${id}": o caractere "${n.char}" já é usado.`); continue; }
         (n.stages || []).forEach((s, i) => { itemRef(s.needs, `NPC "${id}", etapa ${i + 1} (needs)`); itemRef(s.gives, `NPC "${id}", etapa ${i + 1} (gives)`); });
+        if (G.Events) {
+          G.Events.validate(`NPC "${id}"`, n.choices, w);
+          (n.stages || []).forEach((s, i) => G.Events.validate(`NPC "${id}", etapa ${i + 1}`, s.choices, w));
+          if (n.hero && !(data.characters || {})[n.hero]) w.push(`NPC "${id}": "hero" usa o personagem "${n.hero}", que não existe.`);
+        }
         assetRef(n.look.sprite, `NPC "${id}" look.sprite`, 'image');
         G.Spawns[n.char] = { floor: '.', name: n.name + ' (NPC)', npc: id, create: (x, y) => new G.NPC(x, y, n) };
       }

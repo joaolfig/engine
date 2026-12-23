@@ -138,30 +138,48 @@
     }
     update(dt, g) {
       this.t += dt;
+      // NPC que é um herói ("hero"): some do mundo quando esse herói já está na party.
+      if (this.def.hero && g.party && g.party.ids.includes(this.def.hero)) { this.dead = true; return; }
       if (this.def.ai === 'vagar' && g.state === 'play') G.EnemyAI.vagar(this, dt, g);
     }
     interact(g) {
       const p = g.party, dx = p.x - this.x, dy = p.y - this.y;
       this.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
       this.dir = { x: 0, y: 0 };
-      // "stages": vale a ÚLTIMA etapa cujo item exigido ("needs") a party já tem.
-      const st = (this.def.stages || []).filter((s) => !s.needs || g.has(s.needs)).pop();
-      if (!st) { g.openDialog(this.def.dialogue || ['...'], this.def.name); return; }
+      // "stages": vale a ÚLTIMA etapa cujo item exigido ("needs") a party já tem e cuja condição ("if") vale.
+      const st = (this.def.stages || []).filter((s) => (!s.needs || g.has(s.needs)) && G.Events.check(g, s.if)).pop();
+      // "choices": opções no fim da fala. Cada uma tem "text", "if" (condição), "do" (ações) e "fail" (fala se não der).
+      // "hideIfNot": a opção só aparece quando a condição dela vale.
+      const choices = ((st ? st.choices : this.def.choices) || []).filter((c) => !c.hideIfNot || G.Events.check(g, c.if));
+      const ctx = { npc: this, name: this.def.name };
+      const ask = choices.length ? { choices: choices.map((c) => c.text || '...'), onChoice: (i) => G.Events.choose(g, choices[i], ctx) } : {};
+      if (!st) { g.openDialog(this.def.dialogue || ['...'], this.def.name, ask); return; }
       const given = (this.given = this.given || new Set());
+      const finish = () => {
+        if (st.leaves) { this.dead = true; g.burst(this.x, this.y - 6, '#ffffff', 12, 50); }
+        if (st.gives && !given.has(st)) {
+          if (st.takes && st.needs) g.take(st.needs);
+          g.giveItem(st.gives, st.amount || 1);
+        }
+        given.add(st);
+      };
       g.openDialog((given.has(st) && st.after) || st.dialogue || this.def.dialogue || ['...'], this.def.name, {
-        then: () => {
-          if (st.leaves) { this.dead = true; g.burst(this.x, this.y - 6, '#ffffff', 12, 50); }
-          if (st.gives && !given.has(st)) {
-            if (st.takes && st.needs) g.take(st.needs);
-            g.giveItem(st.gives, st.amount || 1);
-          }
-          given.add(st);
-        },
+        then: finish,
+        choices: ask.choices,
+        onChoice: ask.onChoice && ((i) => {
+          finish();
+          // se a etapa deu um item, a escolha roda depois que o jogador fechar a mensagem dele
+          if (g.state === 'dialog') { const d = g.dialog, t = d.then; d.then = () => { if (t) t(); ask.onChoice(i); }; } else ask.onChoice(i);
+        }),
       });
     }
     draw(b) {
       const moving = this.dir.x || this.dir.y;
       G.shadow(b, this.x, this.y + 3, 10);
+      if (this.def.hero && G.Characters[this.def.hero]) { // usa a aparência do herói
+        G.drawChar(b, this.def.hero, this.x, this.y + 3, { facing: this.facing, frame: moving ? Math.floor(this.t * 7) % 4 : 0, pose: moving ? 'walk' : 'idle' });
+        return;
+      }
       G.drawLook(b, this.def.look, this.x, this.y + 3, { facing: this.facing, frame: moving ? Math.floor(this.t * 7) % 4 : 0, pose: moving ? 'walk' : 'idle' });
     }
   }

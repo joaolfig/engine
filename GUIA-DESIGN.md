@@ -150,6 +150,38 @@ Pra quem programa, o mesmo fica em `npcs` no JSON avançado:
 
 `ai` pode ser `parado` ou `vagar` (anda devagar pela sala). Depois é só pintar o `v` no mapa.
 
+### Escolhas, variáveis e eventos
+
+Tudo isso se faz pela janela **👥 Personagens e itens** (fichas dos NPCs e aba **Variáveis**). No JSON fica assim:
+
+```json
+"settings": { "variables": { "ajudou_cida": { "start": 0, "note": "1 se aceitou ajudar" } } },
+"npcs": {
+  "lumi_npc": {
+    "name": "Lumi", "char": "L", "hero": "lumi",
+    "dialogue": ["Eu entro na party por 10 moedas."],
+    "choices": [
+      { "text": "Pagar 10 moedas", "if": { "var": "dinheiro", "min": 10 },
+        "fail": ["Isso não dá 10 moedas!"],
+        "do": [ { "add": "dinheiro", "amount": -10 }, { "add": "progresso", "amount": 1 },
+                { "say": ["Fechado!"] }, { "hide": true }, { "join": "lumi" } ] },
+      { "text": "Agora não" }
+    ],
+    "stages": [ { "if": { "var": "progresso", "min": 1 }, "dialogue": ["..."], "choices": [] } ]
+  }
+}
+```
+
+- **Variáveis:** `dinheiro` (as moedas) e `progresso` são básicas. As outras são criadas em
+  `settings.variables`, com o valor inicial `start`. Nas condições também valem `vida` e o id de um item.
+- **Condição (`if`):** `{ "var": "x", "eq": 1 }` (igual), `"min"` (pelo menos), `"max"` (no máximo),
+  ou `{ "has": "chave" }`. Uma lista de condições exige todas.
+- **Opção (`choices`):** `text`, `if`, `fail` (fala quando a condição não vale) e `do` (ações em ordem).
+  `"hideIfNot": true` esconde a opção quando a condição não vale.
+- **Ações (`do`):** `add` + `amount`, `set` + `value`, `give` + `amount`, `join`, `leave`, `hide`, `say`.
+- **Falas alternativas (`stages`):** vale a **última** etapa cujo `if` (e `needs`, se tiver) vale.
+- **`hero`:** o NPC usa a aparência desse herói e some sozinho quando o herói já está na party.
+
 ## Baús, itens e drops
 
 Tudo o que a party pode ganhar é um **item**. A engine já vem com seis itens:

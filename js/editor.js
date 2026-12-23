@@ -29,7 +29,7 @@
       r.chests = r.chests || [];
     }
     p.assets = p.assets || {}; p.sounds = p.sounds || {}; p.tileArt = p.tileArt || {};
-    p.items = p.items || {}; p.npcs = p.npcs || {};
+    p.items = p.items || {}; p.npcs = p.npcs || {}; p.objects = p.objects || {};
     return p;
   }
 
@@ -238,27 +238,63 @@
     return c;
   }
 
+  // Paleta agrupada por tipo. Grupos fechados ficam lembrados no navegador.
+  const TILE_GROUPS = [
+    ['Chão', '.,:=-+"'],
+    ['Paredes e natureza', '#T}\''],
+    ['Água e buracos', '~_f\\'],
+    ['Puzzles e passagens', '%o|&`/§'],
+    ['Placas e luz', 'S!'],
+    ['Cidade', '[{]()^;?<>@'],
+  ];
   function buildPalette() {
-    const mk = (box, chars) => {
+    let closed = {};
+    try { closed = JSON.parse(localStorage.getItem('engine-pal-closed')) || {}; } catch (e) { /* nada */ }
+    const button = (ch) => {
+      const bt = document.createElement('button');
+      bt.dataset.ch = ch;
+      bt.appendChild(iconCanvas(ch));
+      bt.insertAdjacentHTML('beforeend', `<span>${esc(describe(ch))}</span><code>${esc(ch)}</code>`);
+      bt.onclick = () => selectBrush(ch);
+      return bt;
+    };
+    const mk = (box, groups) => {
       box.innerHTML = '';
-      for (const ch of chars) {
-        const bt = document.createElement('button');
-        bt.dataset.ch = ch;
-        bt.appendChild(iconCanvas(ch));
-        bt.insertAdjacentHTML('beforeend', `<span>${esc(describe(ch))}</span><code>${esc(ch)}</code>`);
-        bt.onclick = () => selectBrush(ch);
-        box.appendChild(bt);
+      for (const [title, chars] of groups) {
+        if (!chars.length) continue;
+        const d = document.createElement('details');
+        d.className = 'palgroup';
+        d.open = !closed[title];
+        d.ontoggle = () => { if (d.open) delete closed[title]; else closed[title] = 1; try { localStorage.setItem('engine-pal-closed', JSON.stringify(closed)); } catch (e) { /* nada */ } };
+        d.innerHTML = `<summary>${esc(title)} <small>${chars.length}</small></summary>`;
+        const grid = document.createElement('div');
+        grid.className = 'pal';
+        for (const ch of chars) grid.appendChild(button(ch));
+        d.appendChild(grid);
+        box.appendChild(d);
       }
     };
-    mk($('#palTiles'), Object.keys(G.Tiles));
-    mk($('#palSpawns'), Object.keys(G.Spawns));
+    const tiles = Object.keys(G.Tiles), used = new Set();
+    const tg = TILE_GROUPS.map(([t, s]) => [t, [...s].filter((c) => G.Tiles[c] && !used.has(c) && used.add(c))]);
+    tg.push(['Outros', tiles.filter((c) => !used.has(c))]); // tiles novos que ainda não têm grupo
+    mk($('#palTiles'), tg);
+    const sp = Object.keys(G.Spawns), kind = (c) => (G.Spawns[c].npc ? 'n' : G.Spawns[c].enemy ? 'e' : G.Spawns[c].object ? 'o' : 'b');
+    mk($('#palSpawns'), [
+      ['Party, baús e puzzles', sp.filter((c) => kind(c) === 'b')],
+      ['Objetos (ler, teleportar…)', sp.filter((c) => kind(c) === 'o')],
+      ['NPCs', sp.filter((c) => kind(c) === 'n')],
+      ['Inimigos', sp.filter((c) => kind(c) === 'e')],
+    ]);
     selectBrush(brush);
   }
 
   function selectBrush(ch) {
     if (!G.Tiles[ch] && !G.Spawns[ch]) return;
     brush = ch;
-    document.querySelectorAll('.pal button').forEach((b) => b.classList.toggle('sel', b.dataset.ch === ch));
+    document.querySelectorAll('.pal button').forEach((b) => {
+      b.classList.toggle('sel', b.dataset.ch === ch);
+      if (b.dataset.ch === ch) { const d = b.closest('details'); if (d && !d.open) d.open = true; } // abre o grupo do pincel escolhido
+    });
     showHover();
   }
 
@@ -426,7 +462,7 @@
     const sm = $('#spriteMap');
     sm.innerHTML = '';
     sm.className = 'map2';
-    const groups = [['characters', 'Personagem'], ['npcs', 'NPC'], ['enemies', 'Inimigo']];
+    const groups = [['characters', 'Personagem'], ['npcs', 'NPC'], ['enemies', 'Inimigo'], ['objects', 'Objeto']];
     for (const [g, label] of groups) {
       for (const id in project[g] || {}) {
         const def = project[g][id];
@@ -772,7 +808,7 @@ ${codes.map((c) => '<script>\n' + safe(c) + '\n<\/script>').join('\n')}
       const v = JSON.parse($('#adv').value);
       snapshot();
       // substitui (não mistura): o que foi apagado do JSON some do projeto
-      for (const k of ['settings', 'party', 'characters', 'npcs', 'enemies', 'items']) {
+      for (const k of ['settings', 'party', 'characters', 'npcs', 'enemies', 'items', 'objects']) {
         if (k in v) project[k] = v[k]; else if (k !== 'settings') project[k] = k === 'party' ? [] : {};
       }
       normalize(project);

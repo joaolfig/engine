@@ -144,13 +144,14 @@ Uma sala tem **16 × 11 quadradinhos** (tiles). Cada tile é um tipo de chão, p
 
 Passe o mouse em cima do mapa: embaixo aparece o nome do tile e a posição.
 
-**Os tiles mais usados:** grama, terra, piso de pedra, **rocha (parede)**, árvore, água, buraco,
-rocha rachada, placa de pressão, portão, placa, porta trancada, tocha, arbusto, vaso, estaca do
-gancho, barranco, cristal e os tiles de cidade (calçada, rua, prédios, postes...).
+**A paleta é dividida em grupos:** Chão, Paredes e natureza, Água e buracos, Puzzles e passagens,
+Placas e luz, e Cidade. Clique no nome de um grupo para fechar ou abrir (o editor lembra).
 A tabela completa, com o que cada um faz, está no [GUIA-DESIGN.md](GUIA-DESIGN.md#legenda-dos-tiles).
 
-**Objetos e inimigos** ficam na parte de baixo da paleta: **Início da party** (onde o jogo começa),
-bloco empurrável, coração, **baú**, cristal da vitória, os inimigos e os NPCs.
+**Objetos e personagens** ficam na parte de baixo da paleta, também em grupos:
+- **Party, baús e puzzles:** **Início da party** (onde o jogo começa), bloco empurrável, coração, **baú**, cristal da vitória;
+- **Objetos:** os que você criou (livro, computador, portal...);
+- **NPCs** e **Inimigos**.
 
 > Dica: as bordas apagadas em volta do mapa mostram a beirada das salas vizinhas. Use para alinhar as saídas.
 
@@ -241,6 +242,33 @@ Clique em **👥 Personagens e itens** (no topo). A janela tem 4 abas. Em todas:
 
 > Excluir um NPC ou inimigo também tira ele do mapa. Excluir um item tira ele dos drops,
 > e os baús que davam esse item passam a dar um coração.
+
+### Objetos (ler, usar, teleportar)
+
+Objetos são coisas do mundo com que o jogador interage: um **livro** que ele lê, um **computador**,
+uma **estante**, um **cartaz**, um **portal**, um **buraco negro**, uma **pedra de teleporte**...
+Funcionam como os NPCs: você cria na aba **Objetos**, escolhe uma letra e pinta no mapa.
+
+- **Aparência:** escolha o desenho (computador, livro, estante, portal, buraco negro, pedra de
+  teleporte, cartaz, caixa) e a cor. Ou use um desenho seu (passo 14). Existe também o
+  **Invisível**: uma área que não aparece no jogo, só no editor, boa para disparar um evento quando o jogador pisa ali.
+- **Jeito de interagir:**
+  - **Apertando o botão** de frente para ele: livros, computadores, pedras.
+  - **Encostando ou pisando em cima:** portais, buracos negros, áreas invisíveis.
+  - **Nenhum:** só decoração.
+- **Bloqueia a passagem?** Cada desenho tem um padrão (o computador bloqueia, o portal não), mas você escolhe.
+- **Puxa a party** (só quando é "encostando"): o objeto arrasta a party para perto, como um buraco negro.
+- **Só funciona se:** uma condição (passo 12) e o que aparece quando não dá.
+- **O que aparece:** o texto que o jogador lê, uma linha por página.
+- **O que acontece depois:** ações em ordem, as mesmas do passo 12, mais **Teleportar a party**
+  (escolha a sala, a coluna e a linha de chegada). Também valem **Opções no fim da fala** e **Falas alternativas**.
+
+Na demo: o **Diário do viajante** na Clareira, o **Terminal da Estação** na Vila (leva ao
+Santuário), a **Pedra de teleporte** no Santuário (volta à Clareira), o **Buraco negro** no Lago
+Fundo e o **Portal de volta** no fim da Arena das Armas.
+
+> Para achar a coluna e a linha de chegada de um teleporte, passe o mouse no mapa da sala de destino:
+> embaixo aparece a posição. Quem chega em cima de um portal não é teleportado de novo até sair dele.
 
 ## 10. Baús
 
@@ -437,6 +465,15 @@ No painel da direita, abra **Controles (padrão do jogo)**:
 **Atalho de volta (mão única)**
 - Pinte uma fileira de **Barranco** `\`. A party pula para baixo, mas não sobe.
 - Deixe uma passagem em outro lugar se o jogador precisar voltar.
+
+**Portal de ida e volta**
+1. Na aba **Objetos**, crie um objeto com o desenho **Portal** e o jeito **Encostando**.
+2. Em **O que acontece depois**, ponha **Teleportar a party** para a outra sala.
+3. Faça outro portal na outra sala, levando de volta, ao lado do primeiro portal.
+
+**Livro ou computador que muda a história**
+- Objeto **Apertando o botão**, com o texto e uma ação **Mudar variável** (ex.: `leu_o_diario` = 1).
+- Um NPC com uma **Fala alternativa** "quando `leu_o_diario` = 1" comenta o que o jogador leu.
 
 **Herói que entra na party pagando**
 - Igual à Lumi na demo: passo 12, "Herói que espera no mundo".

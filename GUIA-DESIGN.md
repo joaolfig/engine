@@ -181,6 +181,25 @@ Tudo isso se faz pela janela **👥 Personagens e itens** (fichas dos NPCs e aba
 - **Ações (`do`):** `add` + `amount`, `set` + `value`, `give` + `amount`, `join`, `leave`, `hide`, `say`.
 - **Falas alternativas (`stages`):** vale a **última** etapa cujo `if` (e `needs`, se tiver) vale.
 - **`hero`:** o NPC usa a aparência desse herói e some sozinho quando o herói já está na party.
+- **Ação `teleport`:** `{ "teleport": "1,0", "x": 3, "y": 5 }` leva a party para a sala `1,0`, no tile (3, 5).
+
+### Objetos
+
+Criados na aba **Objetos** da janela 👥. No JSON ficam em `objects`:
+
+```json
+"objects": {
+  "portal_volta": { "name": "Portal", "char": "O", "look": { "style": "portal", "color": "#b070ff" },
+                    "trigger": "encostar", "do": [ { "teleport": "0,0", "x": 2, "y": 3 } ] },
+  "diario": { "name": "Diário", "char": "Y", "look": { "style": "livro" }, "trigger": "botao",
+              "dialogue": ["Dia 1. Cheguei à clareira..."] }
+}
+```
+
+- `trigger`: `botao` (apertar o botão de frente), `encostar` (pisar/encostar) ou `nenhum` (decoração).
+- `look.style`: `computador`, `livro`, `estante`, `portal`, `buraco_negro`, `pedra`, `cartaz`, `caixa`, `invisivel`; ou `look.sprite` com um PNG seu.
+- `solid` (bloqueia a passagem; padrão do desenho), `pull` (puxa a party; para `encostar`), `showName` (plaquinha com o nome).
+- `if` + `fail`, `dialogue`, `do` (ações depois do texto), `choices` e `stages`: iguais aos dos NPCs.
 
 ## Baús, itens e drops
 

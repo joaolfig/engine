@@ -166,12 +166,30 @@
         if (G.Tiles[n.char] || G.Spawns[n.char]) { w.push(`NPC "${id}": o caractere "${n.char}" já é usado.`); continue; }
         (n.stages || []).forEach((s, i) => { itemRef(s.needs, `NPC "${id}", etapa ${i + 1} (needs)`); itemRef(s.gives, `NPC "${id}", etapa ${i + 1} (gives)`); });
         if (G.Events) {
-          G.Events.validate(`NPC "${id}"`, n.choices, w);
-          (n.stages || []).forEach((s, i) => G.Events.validate(`NPC "${id}", etapa ${i + 1}`, s.choices, w));
+          G.Events.validate(`NPC "${id}"`, n.choices, w, data.rooms);
+          (n.stages || []).forEach((s, i) => G.Events.validate(`NPC "${id}", etapa ${i + 1}`, s.choices, w, data.rooms));
           if (n.hero && !(data.characters || {})[n.hero]) w.push(`NPC "${id}": "hero" usa o personagem "${n.hero}", que não existe.`);
         }
         assetRef(n.look.sprite, `NPC "${id}" look.sprite`, 'image');
         G.Spawns[n.char] = { floor: '.', name: n.name + ' (NPC)', npc: id, create: (x, y) => new G.NPC(x, y, n) };
+      }
+
+      // Objetos (computador, livro, portal...): como os NPCs, mas com o jeito de interagir escolhido pelo designer
+      for (const id in data.objects || {}) {
+        const o = Object.assign({ name: id, trigger: 'botao' }, data.objects[id]);
+        o.id = id;
+        o.look = Object.assign({ style: 'computador' }, o.look);
+        if (typeof o.dialogue === 'string') o.dialogue = [o.dialogue];
+        if (!o.char || o.char.length !== 1) { w.push(`Objeto "${id}": "char" precisa ser 1 caractere.`); continue; }
+        if (G.Tiles[o.char] || G.Spawns[o.char]) { w.push(`Objeto "${id}": o caractere "${o.char}" já é usado.`); continue; }
+        if (!o.look.sprite && G.ObjectStyles && !G.ObjectStyles[o.look.style]) w.push(`Objeto "${id}": look.style "${o.look.style}" não existe. Opções: ${Object.keys(G.ObjectStyles).join(', ')}.`);
+        assetRef(o.look.sprite, `Objeto "${id}" look.sprite`, 'image');
+        if (G.Events) {
+          G.Events.validateActions(`Objeto "${id}"`, o.do, w, data.rooms);
+          G.Events.validate(`Objeto "${id}"`, o.choices, w, data.rooms);
+          (o.stages || []).forEach((s, i) => { G.Events.validate(`Objeto "${id}", etapa ${i + 1}`, s.choices, w, data.rooms); G.Events.validateActions(`Objeto "${id}", etapa ${i + 1}`, s.do, w, data.rooms); });
+        }
+        G.Spawns[o.char] = { floor: '.', name: o.name + ' (objeto)', object: id, create: (x, y) => new G.WorldObject(x, y, o) };
       }
 
       // Salas

@@ -59,6 +59,7 @@
   const TABS = [
     ['party', 'Party (heróis)'],
     ['npcs', 'NPCs'],
+    ['objects', 'Objetos'],
     ['enemies', 'Inimigos'],
     ['items', 'Itens'],
     ['vars', 'Variáveis'],
@@ -160,7 +161,7 @@
   }
   function usedChars(except) {
     const u = new Set(Object.keys(G.Tiles).concat(Object.keys(G.BaseSpawns)));
-    for (const g of ['npcs', 'enemies']) for (const id in P()[g]) if (P()[g][id] !== except && P()[g][id].char) u.add(P()[g][id].char);
+    for (const g of ['npcs', 'enemies', 'objects']) for (const id in P()[g] || {}) if (P()[g][id] !== except && P()[g][id].char) u.add(P()[g][id].char);
     return u;
   }
   function freeChar() {
@@ -218,6 +219,16 @@
       e.draw(b);
     };
   }
+  function drawObject(def, x, y) {
+    let o = null;
+    return (b, t) => {
+      const d = Object.assign({ trigger: 'botao' }, def, { look: Object.assign({ style: 'computador' }, def.look) });
+      o = o || new G.WorldObject(x, y, d);
+      o.def = d; o.x = x; o.y = y; o.t = t;
+      o.solid = d.solid != null ? !!d.solid : (G.ObjectStyles[d.look.style] || {}).solid;
+      o.draw(b);
+    };
+  }
   function drawItem(it, x, y) {
     return (b) => { (G.ItemIcons[it.icon] || G.ItemIcons.estrela)(b, x, y, it.color); };
   }
@@ -225,7 +236,8 @@
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
     c.style.width = w * scale + 'px'; c.style.height = h * scale + 'px';
-    const draw = t === 'items' ? drawItem(def, (w - 10) >> 1, (h - 10) >> 1)
+    const draw = t === 'objects' ? drawObject(def, w >> 1, h - 9)
+      : t === 'items' ? drawItem(def, (w - 10) >> 1, (h - 10) >> 1)
       : t === 'enemies' ? drawEnemy(def, w >> 1, h - 8)
       : drawPerson(def, w >> 1, h - 3);
     previews.push({ c, draw });
@@ -244,7 +256,7 @@
       b.onclick = () => { tab = k; sel = null; render(); };
       tabs.appendChild(b);
     }
-    $('.cnew').textContent = { party: '+ Novo herói', npcs: '+ Novo NPC', enemies: '+ Novo inimigo', items: '+ Novo item', vars: '+ Nova variável' }[tab];
+    $('.cnew').textContent = { party: '+ Novo herói', npcs: '+ Novo NPC', objects: '+ Novo objeto', enemies: '+ Novo inimigo', items: '+ Novo item', vars: '+ Nova variável' }[tab];
     $('.cnew').onclick = create;
     const list = ids();
     if (!sel || !entries()[sel]) sel = list[0] || null;
@@ -267,9 +279,10 @@
       if (tab === 'party') {
         const i = P().party.indexOf(id);
         sub = i >= 0 ? `${i + 1}º da party` : 'fora da party';
-      } else if (tab === 'npcs' || tab === 'enemies') {
+      } else if (tab === 'npcs' || tab === 'enemies' || tab === 'objects') {
         const n = countOnMap(def.char);
         sub = n ? `no mapa: ${n}` : 'não está no mapa';
+        if (tab === 'objects') sub = (TRIGGERS[def.trigger || 'botao'] || '').split(' ')[0] + ' · ' + sub;
       } else if (tab === 'vars') sub = (def.basic ? 'básica · ' : '') + 'começa em ' + (def.start || 0);
       else sub = (KINDS[def.kind] || ['?'])[0];
       b.insertAdjacentHTML('beforeend', `<span><b>${esc(def.name || id)}</b><small>${esc(sub)}</small></span>`);
@@ -289,10 +302,15 @@
       p.characters[id] = { name: 'Novo herói', role: '', speed: 60, damage: 1, ability: 'nenhuma', traits: [], look: Object.assign({}, LOOK_DEF, { style: 'acro', body: color }) };
       if (p.party.length < 4) p.party.push(id);
       sel = id;
-    } else if (tab === 'npcs' || tab === 'enemies') {
+    } else if (tab === 'npcs' || tab === 'enemies' || tab === 'objects') {
       const ch = freeChar();
       if (!ch) return alert('Acabaram as letras livres para o mapa.');
-      if (tab === 'npcs') {
+      if (tab === 'objects') {
+        p.objects = p.objects || {};
+        const id = newId('objeto', p.objects);
+        p.objects[id] = { name: 'Computador', char: ch, look: { style: 'computador' }, trigger: 'botao', dialogue: ['A tela mostra uma mensagem.'] };
+        sel = id;
+      } else if (tab === 'npcs') {
         const id = newId('npc', p.npcs);
         p.npcs[id] = { name: 'Novo NPC', char: ch, ai: 'parado', look: Object.assign({}, LOOK_DEF, { style: 'urbano', body: '#4a7ad8' }), dialogue: ['Olá!'] };
         sel = id;
@@ -333,7 +351,7 @@
       A().snapshot();
       p.party = left;
       delete p.characters[id];
-    } else if (tab === 'npcs' || tab === 'enemies') {
+    } else if (tab === 'npcs' || tab === 'enemies' || tab === 'objects') {
       const n = countOnMap(def.char);
       if (!confirm(`Excluir ${def.name}?` + (n ? `\nEle também sai do mapa (${n} lugar${n > 1 ? 'es' : ''}).` : ''))) return;
       A().snapshot();
@@ -402,6 +420,7 @@
     if (tab === 'party') formHero(def);
     else if (tab === 'npcs') formNpc(def);
     else if (tab === 'enemies') formEnemy(def);
+    else if (tab === 'objects') formObject(def);
     else if (tab === 'vars') formVar(sel, def);
     else formItem(def);
   }
@@ -410,6 +429,7 @@
     const h = el('div', { className: 'chead' });
     const big = el('div', { className: 'cbig' });
     if (kind === 'items') big.append(previewFor(kind, def, 14, 14, 5));
+    else if (kind === 'objects') big.append(previewFor(kind, def, 22, 26, 3));
     else for (const f of (kind === 'enemies' ? [null] : FACINGS)) {
       const c = document.createElement('canvas');
       c.width = 22; c.height = 26; c.style.width = '66px'; c.style.height = '78px';
@@ -417,7 +437,7 @@
       big.append(c);
     }
     const actions = el('div', { className: 'cact' });
-    if (kind === 'npcs' || kind === 'enemies') {
+    if (kind === 'npcs' || kind === 'enemies' || kind === 'objects') {
       actions.append(el('button', { className: 'primary', textContent: '🖌 Pintar no mapa', title: 'Fecha esta janela com o pincel pronto', onclick: () => { close(); A().selectBrush(def.char); } }));
     }
     if (kind !== 'items') {
@@ -469,7 +489,7 @@
     form.append(field('Estilo do desenho', select(styles, L.style || Object.keys(styles)[0], (v) => { L.style = v; commit(); })));
     const grid = el('div', { className: 'ccolors' });
     for (const k in colors) {
-      const base = (L[k] || (tab === 'enemies' ? '#888888' : LOOK_DEF[k])).slice(0, 7);
+      const base = (L[k] || (tab === 'enemies' ? '#888888' : LOOK_DEF[k]) || '#a0c0ff').slice(0, 7);
       const c = el('input', { type: 'color', value: base });
       c.oninput = () => { L[k] = c.value; commit(); };
       grid.append(el('label', {}, [c, el('span', { textContent: colors[k] })]));
@@ -650,10 +670,67 @@
     form.append(field('Onde é usada', el('div', { className: 'hint', textContent: uses.length ? uses.join(', ') : 'Em nenhum NPC ainda.' })));
   }
 
+  // Lista de ações (usada nas opções, nos objetos...). Muda a lista no lugar.
+  function actionsEditor(list, change) {
+    const acts = el('div', { className: 'cacts' }), real = el('div');
+    const heroes = {}; for (const id in P().characters) heroes[id] = P().characters[id].name || id;
+    const items = {}; for (const id in G.Items) items[id] = G.Items[id].name || id;
+    const vl = varList();
+    const redraw = () => { const n = actionsEditor(list, change); real.replaceWith(n); };
+
+    list.forEach((a, ai) => {
+      const kind = Object.keys(ACTIONS).find((k) => k in a) || 'say';
+      const row = el('div', { className: 'crow' }, [el('span', { className: 'cpn', textContent: `${ai + 1}.` })]);
+      row.append(select(ACTIONS, kind, (v) => {
+        const fresh = { teleport: { teleport: Object.keys(P().rooms)[0], x: 8, y: 5 }, add: { add: 'dinheiro', amount: -1 }, set: { set: 'missao', value: 1 }, give: { give: Object.keys(G.Items)[0] }, join: { join: Object.keys(heroes)[0] }, leave: { leave: Object.keys(heroes)[0] }, hide: { hide: true }, say: { say: [''] } }[v];
+        list[ai] = fresh; change(); redraw();
+      }));
+      if (kind === 'add' || kind === 'set') {
+        const v = el('input', { value: a[kind], style: 'width:110px' }); v.setAttribute('list', vl);
+        v.onchange = () => { a[kind] = v.value.trim() || 'dinheiro'; change(); };
+        const key = kind === 'add' ? 'amount' : 'value';
+        const q = el('input', { type: 'number', value: a[key] ?? 0, style: 'width:60px', title: kind === 'add' ? 'Negativo tira (ex.: -10)' : '' });
+        q.onchange = () => { a[key] = +q.value || 0; change(); };
+        row.append(v, el('span', { textContent: kind === 'add' ? '±' : '=' }), q);
+      }
+      if (kind === 'give') {
+        row.append(select(items, a.give, (v) => { a.give = v; change(); }));
+        const q = el('input', { type: 'number', value: a.amount || 1, min: 1, style: 'width:50px' });
+        q.onchange = () => { a.amount = Math.max(1, +q.value || 1); change(); };
+        row.append(q);
+      }
+      if (kind === 'join' || kind === 'leave') row.append(select(heroes, a[kind], (v) => { a[kind] = v; change(); }));
+      if (kind === 'teleport') {
+        const rooms = {}; for (const k in P().rooms) rooms[k] = (P().rooms[k].name || 'Sala') + ' (' + k + ')';
+        row.append(select(rooms, a.teleport, (v) => { a.teleport = v; change(); }));
+        for (const k of ['x', 'y']) {
+          const q = el('input', { type: 'number', min: 0, max: k === 'x' ? 15 : 10, value: a[k] ?? (k === 'x' ? 8 : 5), style: 'width:50px', title: k === 'x' ? 'coluna (0 a 15)' : 'linha (0 a 10)' });
+          q.onchange = () => { a[k] = G.clamp(Math.round(+q.value || 0), 0, k === 'x' ? 15 : 10); change(); };
+          row.append(el('span', { textContent: k === 'x' ? 'coluna' : 'linha' }), q);
+        }
+      }
+      if (kind === 'say') {
+        const ta = el('textarea', { rows: 1, value: (a.say || []).join('\n'), placeholder: 'Uma linha por página' });
+        ta.oninput = () => { a.say = ta.value.split('\n'); change(); };
+        row.append(ta);
+      }
+      const mv = (d) => { A().snapshot(); const j = ai + d; [list[ai], list[j]] = [list[j], list[ai]]; change(); redraw(); };
+      row.append(el('div', { className: 'cpgbtn' }, [
+        el('button', { textContent: '↑', disabled: ai === 0, onclick: () => mv(-1) }),
+        el('button', { textContent: '↓', disabled: ai === list.length - 1, onclick: () => mv(1) }),
+        el('button', { textContent: '✕', onclick: () => { A().snapshot(); list.splice(ai, 1); change(); redraw(); } }),
+      ]));
+      acts.append(row);
+    });
+    const wrap = el('div', {}, [acts, el('button', { textContent: '+ Ação', onclick: () => { A().snapshot(); list.push({ say: [''] }); change(); redraw(); } })]);
+    real.append(wrap);
+    return real;
+  }
+
   // ---------- opções no fim da fala (escolhas e eventos) ----------
   const ACTIONS = {
     add: 'Somar ou tirar de uma variável', set: 'Mudar variável para um valor', give: 'Dar um item',
-    join: 'Herói entra na party', leave: 'Herói sai da party', hide: 'Este NPC some do mundo', say: 'Falar mais',
+    join: 'Herói entra na party', leave: 'Herói sai da party', hide: 'Este NPC/objeto some do mundo', say: 'Falar mais', teleport: 'Teleportar a party',
   };
   function varList() {
     let dl = document.getElementById('cvars');
@@ -749,49 +826,61 @@
         }
         // ações
         c.do = c.do || [];
-        const acts = el('div', { className: 'cacts' });
-        c.do.forEach((a, ai) => {
-          const kind = Object.keys(ACTIONS).find((k) => k in a) || 'say';
-          const row = el('div', { className: 'crow' }, [el('span', { className: 'cpn', textContent: `${ai + 1}.` })]);
-          row.append(select(ACTIONS, kind, (v) => {
-            const fresh = { add: { add: 'dinheiro', amount: -1 }, set: { set: 'missao', value: 1 }, give: { give: Object.keys(G.Items)[0] }, join: { join: Object.keys(heroes)[0] }, leave: { leave: Object.keys(heroes)[0] }, hide: { hide: true }, say: { say: [''] } }[v];
-            c.do[ai] = fresh; change(); draw();
-          }));
-          if (kind === 'add' || kind === 'set') {
-            const v = el('input', { value: a[kind], style: 'width:110px' }); v.setAttribute('list', vl);
-            v.onchange = () => { a[kind] = v.value.trim() || 'dinheiro'; change(); };
-            const key = kind === 'add' ? 'amount' : 'value';
-            const q = el('input', { type: 'number', value: a[key] ?? 0, style: 'width:60px', title: kind === 'add' ? 'Negativo tira (ex.: -10)' : '' });
-            q.onchange = () => { a[key] = +q.value || 0; change(); };
-            row.append(v, el('span', { textContent: kind === 'add' ? '±' : '=' }), q);
-          }
-          if (kind === 'give') {
-            row.append(select(items, a.give, (v) => { a.give = v; change(); }));
-            const q = el('input', { type: 'number', value: a.amount || 1, min: 1, style: 'width:50px' });
-            q.onchange = () => { a.amount = Math.max(1, +q.value || 1); change(); };
-            row.append(q);
-          }
-          if (kind === 'join' || kind === 'leave') row.append(select(heroes, a[kind], (v) => { a[kind] = v; change(); }));
-          if (kind === 'say') {
-            const ta = el('textarea', { rows: 1, value: (a.say || []).join('\n'), placeholder: 'Uma linha por página' });
-            ta.oninput = () => { a.say = ta.value.split('\n'); change(); };
-            row.append(ta);
-          }
-          const mv = (d) => { A().snapshot(); const j = ai + d; [c.do[ai], c.do[j]] = [c.do[j], c.do[ai]]; change(); draw(); };
-          row.append(el('div', { className: 'cpgbtn' }, [
-            el('button', { textContent: '↑', disabled: ai === 0, onclick: () => mv(-1) }),
-            el('button', { textContent: '↓', disabled: ai === c.do.length - 1, onclick: () => mv(1) }),
-            el('button', { textContent: '✕', onclick: () => { A().snapshot(); c.do.splice(ai, 1); change(); draw(); } }),
-          ]));
-          acts.append(row);
-        });
-        box.append(el('div', { className: 'hint', textContent: 'O que acontece, em ordem:' }), acts,
-          el('button', { textContent: '+ Ação', onclick: () => { A().snapshot(); c.do.push({ say: [''] }); change(); draw(); } }));
+        box.append(el('div', { className: 'hint', textContent: 'O que acontece, em ordem:' }), actionsEditor(c.do, change));
         list.append(box);
       });
     };
     draw();
     form.append(list, el('button', { textContent: '+ Opção', onclick: () => { A().snapshot(); n.choices = n.choices || []; n.choices.push({ text: n.choices.length ? 'Agora não' : 'Sim', do: [] }); change(); draw(); } }));
+  }
+
+  const TRIGGERS = {
+    botao: 'Apertando o botão de frente pra ele (ler, usar)',
+    encostar: 'Encostando ou pisando em cima (portal, área)',
+    nenhum: 'Nenhum: só decoração',
+  };
+  function formObject(o) {
+    head(o, 'objects');
+    o.look = o.look || { style: 'computador' };
+    form.append(section('O que é'));
+    form.append(field('Nome', text(o, 'name', () => { commit(); renderList(); }), 'Pra você achar na lista. Só aparece no jogo se marcar abaixo.'));
+    const sn = el('input', { type: 'checkbox', checked: !!o.showName });
+    sn.onchange = () => { if (sn.checked) o.showName = true; else delete o.showName; commit(); };
+    form.append(el('label', { className: 'ccheck' }, [sn, el('span', { textContent: 'Mostrar o nome numa plaquinha em cima da fala' })]));
+    form.append(charField(o));
+
+    form.append(section('Como o jogador interage'));
+    form.append(field('Jeito de interagir', select(TRIGGERS, o.trigger || 'botao', (v) => { o.trigger = v; commit(); renderForm(); })));
+    const styleSolid = (G.ObjectStyles[o.look.style] || {}).solid;
+    form.append(field('Bloqueia a passagem?', select({ '': `padrão do desenho (${styleSolid ? 'sim' : 'não'})`, sim: 'Sim, é sólido', nao: 'Não, dá pra passar por cima' },
+      o.solid == null ? '' : o.solid ? 'sim' : 'nao', (v) => { if (!v) delete o.solid; else o.solid = v === 'sim'; commit(); })));
+    if (o.trigger === 'encostar') {
+      const pl = el('input', { type: 'checkbox', checked: !!o.pull });
+      pl.onchange = () => { if (pl.checked) o.pull = true; else delete o.pull; commit(); };
+      form.append(el('label', { className: 'ccheck' }, [pl, el('span', { textContent: 'Puxa a party quando ela chega perto (buraco negro)' })]));
+    }
+    if (o.trigger !== 'nenhum') {
+      const change = () => commit();
+      const redraw = () => renderForm();
+      form.append(condEditor(o, 'Só funciona se:', change, redraw));
+      if (o.if) {
+        const f = el('textarea', { rows: 1, value: (o.fail || []).join('\n'), placeholder: 'O que aparece quando não dá (uma linha por página). Vazio = nada.' });
+        f.oninput = () => { const v = f.value.split('\n').filter((x) => x.trim()); if (v.length) o.fail = v; else delete o.fail; commit(); };
+        form.append(f);
+      }
+      form.append(section('O que aparece'));
+      const ta = el('textarea', { rows: 3, value: (o.dialogue || []).join('\n'), placeholder: 'O texto que o jogador lê (uma linha por página). Deixe vazio pra não mostrar nada.' });
+      ta.oninput = () => { const v = ta.value.split('\n'); if (v.some((x) => x.trim())) o.dialogue = v; else delete o.dialogue; commit(); };
+      form.append(ta, el('div', { className: 'hint', innerHTML: 'Ex.: um livro com a história do lugar, um computador com um e-mail, uma placa de aviso. Escreva <code>{attack}</code> pra mostrar o botão.' }));
+      form.append(section('O que acontece depois'));
+      form.append(el('div', { className: 'hint', innerHTML: 'Ações em ordem, depois do texto. Ex.: <b>Teleportar a party</b> (portal), <b>Mudar variável</b> (ligou o computador), <b>Dar um item</b>, <b>Este objeto some</b>.' }));
+      o.do = o.do || [];
+      form.append(actionsEditor(o.do, () => { if (!o.do.length) delete o.do; commit(); o.do = o.do || []; }));
+      choicesSection(o);
+      stagesSection(o);
+    }
+    const ST = {}; for (const k in G.ObjectStyles) ST[k] = G.ObjectStyles[k].label;
+    lookSection(o, { color: 'Cor principal' }, ST);
   }
 
   function formEnemy(e) {

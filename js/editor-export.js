@@ -13,7 +13,7 @@
   const LOOK_DEF = { style: 'knight', body: '#3a6ea8', bodyD: '#24476e', trim: '#d9d9e6', skin: '#f1c08e', hair: '#5a3a1a', dark: '#2a2440' };
 
   // Tamanho do quadro por tipo: heróis e NPCs são mais altos que 16 px (cabelo, chapéu).
-  const SIZE = { characters: [16, 24, 4], npcs: [16, 24, 4], enemies: [16, 16, 2] };
+  const SIZE = { characters: [16, 24, 4], npcs: [16, 24, 4], enemies: [16, 16, 2], objects: [16, 24, 4] };
 
   const slug = (s) => String(s || 'asset').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'asset';
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const b = c.getContext('2d'); b.imageSmoothingEnabled = false; return [c, b]; };
@@ -42,7 +42,12 @@
           b.save();
           b.beginPath(); b.rect(f * fw, r * fh, fw, fh); b.clip();
           const x = f * fw + fw / 2, y = (r + 1) * fh; // pé no fundo do quadro
-          if (kind === 'enemies') {
+          if (kind === 'objects') {
+            const d = Object.assign({ trigger: 'nenhum' }, def, { look: Object.assign({ style: 'computador' }, look) });
+            const o = new G.WorldObject(x, y - 8, d);
+            o.t = f * 0.25; o.solid = false; // sem sombra: a engine desenha a sombra por fora
+            o.draw(b);
+          } else if (kind === 'enemies') {
             const d = Object.assign({ hp: 1, speed: 0, damage: 1, ai: 'parado' }, def, { look: Object.assign({ style: 'slime' }, look) });
             const e = new G.Enemy(x, y - 4, d);
             e.facing = facing; e.t = f * 0.25; e.dir = { x: 0, y: f % 2 };
@@ -150,7 +155,7 @@
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
-  const FOLDER = { characters: 'personagens', npcs: 'npcs', enemies: 'inimigos' };
+  const FOLDER = { characters: 'personagens', npcs: 'npcs', enemies: 'inimigos', objects: 'objetos' };
   const fileName = (kind, id, s) => `${slug(id)}_${s.frameW}x${s.frameH}_${s.frames}q.png`;
 
   async function downloadSprite(kind, id) {
@@ -193,8 +198,8 @@
     const p = P(), files = [], enc = new TextEncoder();
     const manifest = { formato: 'engine-assets', versao: 1, sprites: {}, tiles: {}, sons: {}, itens: {} };
     const add = (name, data) => files.push({ name, data });
-    for (const kind of ['characters', 'npcs', 'enemies']) {
-      for (const id in p[kind]) {
+    for (const kind of ['characters', 'npcs', 'enemies', 'objects']) {
+      for (const id in p[kind] || {}) {
         const def = p[kind][id];
         if (kind === 'npcs' && def.hero) continue; // usa a folha do herói
         const s = sheet(kind, def), name = `${FOLDER[kind]}/${fileName(kind, id, s)}`;
@@ -233,7 +238,7 @@
 
 Estes arquivos estão no MESMO formato que a engine lê. Edite e importe de volta.
 
-personagens/, npcs/, inimigos/  (folhas de sprites, PNG)
+personagens/, npcs/, inimigos/, objetos/  (folhas de sprites, PNG)
   - 4 linhas, de cima pra baixo: olhando pra BAIXO, pra CIMA, pra ESQUERDA, pra DIREITA.
   - Cada coluna é um quadro da animação de andar.
   - O nome do arquivo diz o tamanho: tano_16x24_4q.png = quadros de 16x24 px, 4 quadros.
@@ -241,6 +246,7 @@ personagens/, npcs/, inimigos/  (folhas de sprites, PNG)
   - Pra usar de volta: editor > Personagens e itens > ficha do personagem >
     "Importar sprite editado". Mantenha o nome do arquivo (ou pelo menos o "_16x24_4q").
   - Você pode aumentar o quadro (ex.: 24x32): troque no nome do arquivo também.
+  - Objetos (computador, portal...): só a 1ª linha é usada; as colunas são a animação.
 
 itens/  (ícones, PNG 16x16; ampliado-4x/ é só pra ver melhor)
   - Os ícones dos itens são desenhos da engine: dá pra exportar pra referência,

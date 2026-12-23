@@ -107,6 +107,7 @@
         case 'dialog': this.updateDialog(dt); break;
         case 'wheel': this.updateWheel(); break;
         case 'transition': this.updateTransition(dt); break;
+        case 'warp': this.updateWarp(dt); break;
         case 'gameover': if (I.pressed('start') || I.pressed('attack')) this.respawn(); break;
         case 'win': if (I.pressed('start')) this.newGame(); break;
         case 'menu': this.updateMenu(); break;
@@ -177,6 +178,41 @@
         p.wasWater = p.onWater();
         if (!this.visited.has(this.room.key)) { this.visited.add(this.room.key); this.toast(this.room.name, 2); }
       }
+    },
+
+    // Teleporte: brilho, troca de sala e volta. then() roda quando termina (próxima ação do evento).
+    warpTo(key, tx, ty, then) {
+      const [rx, ry] = String(key).split(',').map(Number), to = this.world.get(rx, ry);
+      if (!to) { this.toast('Esse teleporte não leva a lugar nenhum.'); return false; }
+      tx = G.clamp(tx == null ? G.COLS >> 1 : +tx, 0, G.COLS - 1); ty = G.clamp(ty == null ? G.ROWS >> 1 : +ty, 0, G.ROWS - 1);
+      this.warp = { to, x: tx * T + T / 2, y: ty * T + T / 2, t: 0, dur: 0.35, phase: 'out', then };
+      this.party.cancelActions();
+      this.state = 'warp';
+      G.Sfx.play('warp');
+      return true;
+    },
+    updateWarp(dt) {
+      const w = this.warp, p = this.party;
+      w.t += dt;
+      if (w.t < w.dur) return;
+      if (w.phase === 'out') {
+        p.state = 'normal'; p.z = 0; p.knock = null; p.jump = null; p.hop = null; p.hook = null;
+        const changed = w.to !== this.room;
+        this.room = w.to;
+        if (changed) w.to.enter(this);
+        p.place(w.x, w.y);
+        p.wasWater = p.onWater();
+        for (const e of this.room.entities) if ('armed' in e) e.armed = false; // quem chega num portal não volta na hora
+        this.particles = [];
+        G.Music.play(this.roomMusic(w.to));
+        if (!this.visited.has(w.to.key)) { this.visited.add(w.to.key); this.toast(w.to.name, 2); }
+        this.burst(w.x, w.y - 4, '#e8d8ff', 14, 50);
+        w.phase = 'in'; w.t = 0;
+        return;
+      }
+      this.warp = null;
+      this.state = 'play';
+      if (w.then) w.then();
     },
 
     respawn() {
@@ -454,6 +490,12 @@
           this.drawRoom(tr.from, -tr.D.x * G.W * e, -tr.D.y * G.RH * e, false);
           this.drawRoom(tr.to, tr.D.x * G.W * (1 - e), tr.D.y * G.RH * (1 - e), true);
         } else this.drawRoom(this.room, 0, 0, true);
+        if (this.state === 'warp') { // clarão do teleporte
+          const w = this.warp, k = Math.min(1, w.t / w.dur);
+          b.globalAlpha = w.phase === 'out' ? k : 1 - k;
+          G.rect(b, '#f4eeff', 0, 0, G.W, G.RH);
+          b.globalAlpha = 1;
+        }
         b.restore();
         this.drawHUD(b);
         this.drawUI(b);

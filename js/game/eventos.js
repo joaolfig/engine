@@ -15,6 +15,7 @@
 //   { "leave": "kai" }                    personagem sai da party
 //   { "hide": true }                      o NPC desta conversa some do mundo
 //   { "say": ["Página 1", "Página 2"] }   fala (com o nome do NPC)
+//   { "teleport": "1,0", "x": 3, "y": 5 } leva a party pra sala "1,0", no tile (3, 5)
 (function () {
   const vars = (g) => (g.vars = g.vars || {});
 
@@ -33,6 +34,7 @@
       leave: 'Sair da party',
       hide: 'Este NPC some do mundo',
       say: 'Falar',
+      teleport: 'Teleportar',
     },
 
     value(g, name) {
@@ -71,6 +73,7 @@
         const a = list.shift();
         if (!a) { if (done) done(); return; }
         if (a.say) { g.openDialog(a.say, a.name || ctx.name, { then: next }); return; }
+        if (a.teleport) { if (g.warpTo(a.teleport, a.x, a.y, next)) return; }
         if (a.give) {
           g.giveItem(a.give, a.amount || 1);
           if (g.state === 'dialog') { const d = g.dialog, t = d.then; d.then = () => { if (t) t(); next(); }; return; }
@@ -120,9 +123,13 @@
     },
 
     // Avisos pro editor (nomes que não existem).
-    validate(where, choices, w) {
-      for (const c of choices || []) {
-        for (const a of c.do || []) {
+    validate(where, choices, w, rooms) {
+      for (const c of choices || []) this.validateActions(where, c.do, w, rooms);
+    },
+    validateActions(where, list, w, rooms) {
+      {
+        for (const a of list || []) {
+          if (a.teleport && rooms && !rooms[a.teleport]) w.push(`${where}: "teleport" leva pra sala "${a.teleport}", que não existe.`);
           if (a.join && !G.Characters[a.join]) w.push(`${where}: "join" usa o personagem "${a.join}", que não existe.`);
           if (a.leave && !G.Characters[a.leave]) w.push(`${where}: "leave" usa o personagem "${a.leave}", que não existe.`);
           if (a.give && !G.Items[a.give]) w.push(`${where}: "give" usa o item "${a.give}", que não existe.`);

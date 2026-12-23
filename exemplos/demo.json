@@ -213,7 +213,7 @@
       "map": [
         "################",
         "#..,....T....,.#",
-        "#.P.....T..S...#",
+        "#.P..Y..T..S...#",
         "#...,.......v..#",
         "...T.......,....",
         ".....::::::::::.",
@@ -272,7 +272,7 @@
         "#....S......s..#",
         "#.~~~~~~~~~~~~.#",
         "#.~~~~~~~~~~~~.#",
-        "..~~~~~~~~~~~~.#",
+        "..~~~~~~~~~~~~0#",
         "..~~~~~~~~~~~~.#",
         "..~~~~~~~~~~~~.#",
         "#~~~~~~~~~~~~~~#",
@@ -326,7 +326,7 @@
         "#......#*#......",
         "#......#&#......",
         "#...T.!...!T...#",
-        "#...c......c...#",
+        "#.Q.c......c...#",
         "#......r.......#",
         "################"
       ],
@@ -345,7 +345,7 @@
         "++>+++++\"\"++++++",
         "++++++++\"\"+++>++",
         "-(--?-^-----?-(-",
-        "<<<<-..,,..-<<<<",
+        "<<<<-..,,.K-<<<<",
         "{{{-.L.T..$.-{{{",
         "[]]-..,....,-]][",
         "-@-----------@--",
@@ -444,7 +444,7 @@
         "#.$.$.$....$...#",
         "#.......h......#",
         "########§#######",
-        "#.......$......#",
+        "#.......$.....O#",
         "################"
       ],
       "signs": [
@@ -714,5 +714,120 @@
   },
   "sounds": {},
   "assets": {},
-  "tileArt": {}
+  "tileArt": {},
+  "objects": {
+    "diario": {
+      "name": "Diário do viajante",
+      "char": "Y",
+      "look": {
+        "style": "livro",
+        "color": "#3a6ad8"
+      },
+      "trigger": "botao",
+      "dialogue": [
+        "Dia 1. Cheguei à clareira. Dizem que a floresta guarda um cristal que brilha à noite.",
+        "Dia 4. Achei uma vila a sul. Uma guia chamada Lumi conhece o caminho escuro.",
+        "(O resto das páginas está molhado.)"
+      ]
+    },
+    "terminal": {
+      "name": "Terminal da Estação",
+      "showName": true,
+      "char": "K",
+      "look": {
+        "style": "computador",
+        "color": "#5ae0ff"
+      },
+      "trigger": "botao",
+      "dialogue": [
+        "ESTAÇÃO DA VILA",
+        "Próximo destino: SANTUÁRIO DO CRISTAL."
+      ],
+      "choices": [
+        {
+          "text": "Viajar pro Santuário",
+          "do": [
+            {
+              "say": [
+                "Embarque confirmado. Boa viagem!"
+              ]
+            },
+            {
+              "teleport": "1,1",
+              "x": 9,
+              "y": 8
+            }
+          ]
+        },
+        {
+          "text": "Agora não"
+        }
+      ]
+    },
+    "portal_volta": {
+      "name": "Portal de volta",
+      "char": "O",
+      "look": {
+        "style": "portal",
+        "color": "#b070ff"
+      },
+      "trigger": "encostar",
+      "do": [
+        {
+          "teleport": "0,0",
+          "x": 2,
+          "y": 3
+        }
+      ]
+    },
+    "pedra_runa": {
+      "name": "Pedra de teleporte",
+      "char": "Q",
+      "look": {
+        "style": "pedra",
+        "color": "#6af0c0"
+      },
+      "trigger": "botao",
+      "dialogue": [
+        "A runa da pedra brilha. Ela pode levar vocês de volta pra Clareira."
+      ],
+      "choices": [
+        {
+          "text": "Tocar na runa",
+          "do": [
+            {
+              "teleport": "0,0",
+              "x": 4,
+              "y": 3
+            }
+          ]
+        },
+        {
+          "text": "Deixar pra lá"
+        }
+      ]
+    },
+    "vortice": {
+      "name": "Buraco negro",
+      "char": "0",
+      "look": {
+        "style": "buraco_negro",
+        "color": "#8040e0"
+      },
+      "trigger": "encostar",
+      "pull": true,
+      "do": [
+        {
+          "teleport": "0,1",
+          "x": 8,
+          "y": 7
+        },
+        {
+          "say": [
+            "...que lugar é esse? Viemos parar na vila!"
+          ]
+        }
+      ]
+    }
+  }
 }
